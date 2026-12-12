@@ -1,11 +1,11 @@
 import { Module } from "@nestjs/common";
 import { JwtModule, type JwtModuleOptions } from "@nestjs/jwt";
 import { PrismaModule } from "../prisma/prisma.module";
+import { AdminGuard } from "./admin.guard";
+import { AuthController } from "./auth.controller";
+import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
-
-const issuer = "gamer-wallet-tzy-api";
-const audience = "gamer-wallet-tzy-web";
-const accessTokenLifetime = "15m";
+import { JWT_AUDIENCE, JWT_ISSUER, accessTokenTtlSeconds } from "./jwt-config";
 
 @Module({
   imports: [
@@ -16,15 +16,17 @@ const accessTokenLifetime = "15m";
         if (!secret || Buffer.byteLength(secret) < 32) {
           throw new Error("JWT_SECRET wajib memiliki minimal 32 byte.");
         }
+        const ttl = accessTokenTtlSeconds();
         return {
           secret,
-          signOptions: { algorithm: "HS256", issuer, audience, expiresIn: accessTokenLifetime },
-          verifyOptions: { algorithms: ["HS256"], issuer, audience, maxAge: accessTokenLifetime },
+          signOptions: { algorithm: "HS256", issuer: JWT_ISSUER, audience: JWT_AUDIENCE, expiresIn: ttl },
+          verifyOptions: { algorithms: ["HS256"], issuer: JWT_ISSUER, audience: JWT_AUDIENCE, maxAge: ttl },
         };
       },
     }),
   ],
-  providers: [JwtAuthGuard],
-  exports: [JwtModule, JwtAuthGuard, PrismaModule],
+  controllers: [AuthController],
+  providers: [AuthService, JwtAuthGuard, AdminGuard],
+  exports: [JwtModule, JwtAuthGuard, AdminGuard, PrismaModule],
 })
 export class AuthModule {}

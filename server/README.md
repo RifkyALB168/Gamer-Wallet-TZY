@@ -3,14 +3,79 @@
 ## Menjalankan backend
 
 1. Dari folder `server/`, jalankan `npm ci`.
-2. Salin `.env.example` ke `.env`. Isi `DATABASE_URL` dengan URL database PostgreSQL pengembangan dan `JWT_SECRET` dengan secret acak minimal 32 byte.
+2. Salin `.env.example` ke `.env`. Isi `DATABASE_URL` dengan URL database PostgreSQL pengembangan dan `JWT_SECRET` dengan secret acak minimal 32 byte. Atur `CORS_ORIGINS` jika frontend memanggil API langsung (tanpa proxy Vite).
 3. Jalankan `npm run db:migrate`, lalu `npm run build` dan `npm start`.
 
 API tersedia di `http://localhost:3000/api/v1` dengan port default. Gunakan database pengembangan yang kosong untuk migrasi pertama.
 
+> Migrasi `20261212000000_auth_user_credentials` menghapus akun lama yang dibuat tanpa email/password (beserta wishlist-nya) karena akun tersebut tidak bisa login.
+
+### Variabel lingkungan
+
+| Nama | Wajib | Keterangan |
+| --- | --- | --- |
+| `DATABASE_URL` | Ya | URL PostgreSQL (Neon di production). |
+| `JWT_SECRET` | Ya | Secret acak minimal 32 byte. |
+| `JWT_TTL_SECONDS` | Tidak | Masa berlaku access token, 60-86400 detik. Default 900. |
+| `CORS_ORIGINS` | Production | Origin frontend yang diizinkan, dipisah koma, misalnya `https://gamer-wallet-tzy.vercel.app`. Origin lain tidak mendapat header CORS. |
+| `TRUST_PROXY_HOPS` | Tidak | Jumlah proxy di depan aplikasi untuk membaca IP asli pada rate limit. Default 1 (Render). |
+| `PORT` | Tidak | Default 3000. |
+
+## Fondasi bersama
+
+### Format error
+
+Semua error memakai bentuk `{ "code": string, "message": string, "details"?: unknown }`. Error validasi DTO memakai `code: "VALIDATION_ERROR"` dan `details: [{ "field": "email", "messages": ["Email tidak valid."] }]`. Kode lain mengikuti status: `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `TOO_MANY_REQUESTS`, `BAD_GATEWAY`, `INTERNAL_ERROR`. Modul boleh mengirim kode sendiri, misalnya `throw new ConflictException({ code: "WISHLIST_DUPLICATE", message: "..." })`. Error tak terduga menjadi 500 tanpa detail internal, dan isi request tidak pernah dicatat.
+
+### Autentikasi
+
+| Method dan path | Body | Respons berhasil |
+| --- | --- | --- |
+| `POST /auth/register` | `{"email":"demo@example.com","password":"minimal8karakter"}` | 201 dan sesi |
+| `POST /auth/login` | sama seperti register | 200 dan sesi |
+| `GET /auth/me` | (Bearer token) | 200 dan `{ id, email, role, createdAt }` |
+
+Sesi berbentuk `{ accessToken, tokenType: "Bearer", expiresIn, user: { id, email, role, createdAt } }`. Email dirapikan (trim, huruf kecil). Password 8-72 karakter dan disimpan sebagai hash scrypt dengan salt acak. Email ganda menghasilkan 409, kredensial salah menghasilkan 401 dengan pesan yang sama untuk email tidak terdaftar maupun password salah. Field selain `email` dan `password` (misalnya `role`) ditolak dengan 400.
+
+### Guard untuk modul lain
+
+```ts
+@Controller("profiles")
+@UseGuards(JwtAuthGuard)              // 401 jika token hilang/tidak valid
+export class ProfilesController {
+  @Get("me")
+  me(@Req() req: AuthenticatedRequest) {
+    return this.service.find(req.user.id); // identitas selalu dari token
+  }
+
+  @Patch(":id/status")
+  @UseGuards(AdminGuard)              // 403 untuk non-admin, dipasang setelah JwtAuthGuard
+  updateStatus() { /* ... */ }
+}
+```
+
+Impor `AuthModule` ke modul fitur. `req.user` berisi `{ id, role }` yang dibaca dari database pada setiap request, jadi perubahan role langsung berlaku.
+
+### Role admin
+
+Role admin tidak bisa ditetapkan lewat HTTP. Setelah akun mendaftar, jalankan dari `server/` (dengan `DATABASE_URL` mengarah ke database tujuan):
+
+```bash
+npm run build
+npm run admin:set-role -- admin@example.com ADMIN
+```
+
+Gunakan `USER` untuk mencabut role admin.
+
+### Rate limit, CORS, dan health check
+
+- Batas umum 100 permintaan per menit per IP. `POST /auth/register` dan `POST /auth/login` dibatasi 10 per menit per IP. Batas terlampaui menghasilkan 429 `TOO_MANY_REQUESTS`. Endpoint lain dapat memperketat dengan `@Throttle({ default: { limit, ttl } })`, misalnya untuk endpoint LLM.
+- CORS hanya mengizinkan origin di `CORS_ORIGINS`, method `GET/POST/PATCH/DELETE`, dan header `Authorization`, `Content-Type`, `Accept`. Token dikirim lewat header, bukan cookie.
+- `GET /health` mengembalikan `{ "status": "ok" }` jika database dapat dihubungi, atau 503 tanpa detail internal. Gunakan path `/api/v1/health` sebagai health check di Render.
+
 ## Wishlist
 
-Setiap request memakai `Authorization: Bearer <access-token>`. Layanan login tim bisa mengimpor `AuthModule` dan memakai `JwtService.signAsync({ sub: user.id })` untuk menerbitkan token. Konfigurasi bersama memakai HS256, issuer `gamer-wallet-tzy-api`, audience `gamer-wallet-tzy-web`, dan masa berlaku 15 menit. Guard memeriksa token, UUID akun pada `sub`, dan keberadaan akun pada setiap request.
+Setiap request memakai `Authorization: Bearer <access-token>`. Token diterbitkan oleh `POST /auth/register` dan `POST /auth/login`. Konfigurasi bersama memakai HS256, issuer `gamer-wallet-tzy-api`, audience `gamer-wallet-tzy-web`, dan masa berlaku `JWT_TTL_SECONDS` (default 15 menit). Guard memeriksa token, UUID akun pada `sub`, dan keberadaan akun pada setiap request.
 
 | Method dan path | Body | Respons berhasil |
 | --- | --- | --- |

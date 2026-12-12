@@ -3,9 +3,11 @@ import { clearAccessToken, getAccessToken } from "./authSession.js";
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code, details) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -27,7 +29,7 @@ export async function apiRequest(path, { method = "GET", body, token, signal } =
   if (!response.ok) {
     const error = await response.json().catch(() => null);
     const message = Array.isArray(error?.message) ? error.message.join(" ") : error?.message;
-    throw new ApiError(response.status, message || "Permintaan ke server gagal.");
+    throw new ApiError(response.status, message || "Permintaan ke server gagal.", error?.code, error?.details);
   }
 
   return response.status === 204 ? undefined : response.json();
