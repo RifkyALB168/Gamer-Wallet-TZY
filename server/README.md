@@ -33,3 +33,47 @@ Jalankan backend di port 3000, lalu jalankan `npm run dev` dari root repo. Vite 
 Setelah login berhasil, panggil `setAccessToken(accessToken)` dari `src/services/authSession.js`. Panggil `clearAccessToken()` saat logout. Frontend menyimpan access token di `sessionStorage` untuk tab tersebut, membuang daftar lama saat sesi berubah, dan kembali ke status belum login saat API mengembalikan 401.
 
 Impor Wishlist lama dimulai dari tombol **Impor** pada halaman Wishlist setelah login. Hanya ID game CheapShark yang dikirim ke server. Daftar lama di browser tetap tersedia, dan server mencegah game yang sama masuk dua kali dalam satu akun.
+
+## Service LLM bersama
+
+`LlmService` di `src/llm/` memanggil Groq untuk semua modul. Isi `GROQ_API_KEY` di `.env` (atau di environment Render). Tanpa key, backend tetap berjalan dan hanya fitur AI yang membalas 503. `GROQ_MODEL` harus mendukung [Structured Outputs mode strict](https://console.groq.com/docs/structured-outputs); nilai awalnya `openai/gpt-oss-20b`.
+
+Tambahkan `LlmModule` ke `imports` modul, suntikkan `LlmService`, lalu panggil `generate` dari endpoint yang memakai `JwtAuthGuard`:
+
+```ts
+class ExplainDto {
+  @IsString()
+  @MaxLength(600)
+  explanation!: string;
+}
+
+const result = await this.llm.generate({
+  userId, // dari request.user.id
+  name: "budget_explain",
+  instructions: "Jelaskan hasil simulasi tabungan dalam bahasa Indonesia, maksimal 3 kalimat.",
+  data: { totalIdr, monthlyIdr, months },
+  schema: {
+    type: "object",
+    properties: { explanation: { type: "string" } },
+    required: ["explanation"],
+    additionalProperties: false,
+  },
+  output: ExplainDto,
+});
+```
+
+- Semua field di `schema` wajib masuk `required`, dan setiap object wajib memakai `additionalProperties: false`. Untuk object bersarang di DTO, pakai `@ValidateNested()` dan `@Type()`.
+- Kirim hanya data yang diperlukan, maksimal 12.000 karakter JSON. Jangan kirim email, password, token, catatan pribadi, atau isi tiket.
+- Service memeriksa bentuk keluaran. Modul tetap harus memeriksa isinya, misalnya memastikan ID yang dipilih ada di data yang dikirim. Ambil harga dan tautan dari data aplikasi.
+- Batas awal 20 permintaan per akun per jam untuk gabungan semua fitur AI, diatur lewat `LLM_REQUESTS_PER_HOUR`. Permintaan yang gagal di provider tetap dihitung. Hitungan disimpan di memori satu instance dan kembali nol saat server restart.
+
+| Status | Penyebab |
+| --- | --- |
+| 429 | Batas permintaan akun tercapai |
+| 502 | Groq gagal, tidak dapat dihubungi, atau keluarannya tidak valid |
+| 503 | `GROQ_API_KEY` kosong atau kuota Groq habis |
+| 504 | Groq tidak selesai dalam 8 detik |
+
+## Tes
+
+Jalankan `npm test`. Tes memakai respons tiruan, jadi tidak memerlukan `GROQ_API_KEY`.
