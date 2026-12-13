@@ -4,7 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AuthModule } from "./auth/auth.module";
 import { HealthModule } from "./health/health.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
-import { ContactTicketModule } from './contact-ticket/contact-ticket.module';
+import { SearchPresetsModule } from "./search-presets/search-presets.module";
 
 @Module({
   imports: [
@@ -13,7 +13,7 @@ import { ContactTicketModule } from './contact-ticket/contact-ticket.module';
     AuthModule,
     HealthModule,
     WishlistModule,
-    ContactTicketModule,
+    SearchPresetsModule
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
