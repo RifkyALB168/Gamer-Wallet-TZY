@@ -26,6 +26,7 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   wishlistItems WishlistItem[]
+  budgetPlans   BudgetPlan[]
   searchPresets SearchPreset[]
 }
 
@@ -45,6 +46,22 @@ model WishlistItem {
   @@index([userId, createdAt, id])
 }
 
+model BudgetPlan {
+  id         String   @id @default(uuid())
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String?
+  monthlyIdr Int
+  totalIdr   Int
+  months     Int
+  rateUsdIdr Float
+  rateDate   DateTime @db.Date
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Dipakai untuk daftar plan milik satu user yang diurutkan dari yang
+  // paling baru.
+  @@index([userId, createdAt])
 model SearchPreset {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @db.Uuid
