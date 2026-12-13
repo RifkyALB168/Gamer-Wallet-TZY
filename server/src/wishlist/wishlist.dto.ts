@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsString, Matches, MaxLength, ValidateIf } from "class-validator";
+import { IsString, Matches, MaxLength, MinLength, ValidateIf } from "class-validator";
 
 export class CreateWishlistItemDto {
   @IsString()
@@ -18,4 +18,14 @@ export class UpdateWishlistItemDto {
   @IsString()
   @MaxLength(500)
   note!: string;
+}
+
+export class WishlistPriorityDto {
+  @Matches(/^[1-9]\d{0,15}$/)
+  gameId!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(280)
+  reason!: string;
 }

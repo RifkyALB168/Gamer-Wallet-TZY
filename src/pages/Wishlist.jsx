@@ -10,7 +10,7 @@ import { readLegacyWishlist } from "../utils/legacyWishlist";
 
 export default function Wishlist() {
   const wishlist = useWishlist();
-  const { items, status, busy, totalUsd, importResult, imporWishlist } = wishlist;
+  const { items, status, busy, totalUsd, importResult, imporWishlist, priority, mintaPrioritas } = wishlist;
   const { rate, date } = useExchangeRate();
   const totalIdr = usdKeRupiah(totalUsd, rate);
   const legacy = status === "ready" ? readLegacyWishlist() : { ids: [], unsupported: 0 };
@@ -36,7 +36,7 @@ export default function Wishlist() {
 
           <div className="mt-7">
             <WishlistStatus {...wishlist} />
-            {busy && <p role="status" className="mb-4 text-sm text-[#9CA3AF]">{busy === "import" ? "Mengimpor game…" : "Menyimpan perubahan…"}</p>}
+            {busy && busy !== "priority" && <p role="status" className="mb-4 text-sm text-[#9CA3AF]">{busy === "import" ? "Mengimpor game…" : "Menyimpan perubahan…"}</p>}
           </div>
 
           {status === "ready" && (
@@ -64,6 +64,27 @@ export default function Wishlist() {
                   </div>
                 </div>
               </section>
+
+              {items.length > 0 && (
+                <section className="mt-6 rounded-2xl border border-[#2D2E36] bg-[#1A1B22] px-5 py-4">
+                  <h2 className="font-semibold">Prioritas pembelian</h2>
+                  <p className="mt-1 text-sm text-[#9CA3AF]">Saran berdasarkan harga tersimpan dari maksimal 10 game terbaru di Wishlist.</p>
+                  <button
+                    type="button"
+                    onClick={mintaPrioritas}
+                    disabled={Boolean(busy)}
+                    className="mt-3 rounded-xl bg-[#00E292] px-4 py-2 text-sm font-bold text-[#14151B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E292] disabled:opacity-60"
+                  >
+                    {busy === "priority" ? "Meminta saran…" : "Minta saran"}
+                  </button>
+                  {priority && (
+                    <div role="status" className="mt-3 text-sm">
+                      <p className="font-semibold">{priority.title}{rate ? ` · ${formatRupiah(usdKeRupiah(priority.priceUsd, rate))}` : ""}</p>
+                      <p className="mt-1 text-[#9CA3AF]">{priority.reason}</p>
+                    </div>
+                  )}
+                </section>
+              )}
 
               {(toImport > 0 || legacy.unsupported > 0 || importResult) && (
                 <section aria-labelledby="wishlist-import-title" className="mt-6 rounded-2xl border border-[#2D2E36] bg-[#1A1B22] px-5 py-4">
