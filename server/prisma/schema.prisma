@@ -12,6 +12,11 @@ enum Role {
   USER
   ADMIN
 }
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
 
 model User {
   id            String         @id @default(uuid()) @db.Uuid
@@ -21,6 +26,7 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   wishlistItems WishlistItem[]
+  contactTickets ContactTicket[]
 }
 
 model WishlistItem {
@@ -37,4 +43,18 @@ model WishlistItem {
 
   @@unique([userId, gameId])
   @@index([userId, createdAt, id])
+}
+
+model ContactTicket {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  category  String       @db.VarChar(50)
+  subject   String       @db.VarChar(120)
+  message   String       @db.VarChar(1000)
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
