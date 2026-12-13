@@ -12,6 +12,11 @@ enum Role {
   USER
   ADMIN
 }
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
 
 model User {
   id            String         @id @default(uuid()) @db.Uuid
@@ -22,6 +27,7 @@ model User {
   updatedAt     DateTime       @updatedAt
   wishlistItems WishlistItem[]
   budgetPlans   BudgetPlan[]
+  searchPresets SearchPreset[]
 }
 
 model WishlistItem {
@@ -56,4 +62,17 @@ model BudgetPlan {
   // Dipakai untuk daftar plan milik satu user yang diurutkan dari yang
   // paling baru.
   @@index([userId, createdAt])
+model SearchPreset {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  name      String   @db.VarChar(50)
+  title     String?  @db.VarChar(100)
+  minPrice  Int?
+  maxPrice  Int?
+  storeIds  String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt, id])
 }
