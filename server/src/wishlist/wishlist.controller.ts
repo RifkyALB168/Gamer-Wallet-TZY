@@ -16,6 +16,13 @@ export class WishlistController {
     return this.wishlist.create(request.user.id, body.gameId, body.note);
   }
 
+  @Post("ai/priorities")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "private, no-store")
+  priority(@Req() request: AuthenticatedRequest) {
+    return this.wishlist.priority(request.user.id);
+  }
+
   @Get()
   @Header("Cache-Control", "private, no-store")
   list(@Req() request: AuthenticatedRequest) {
