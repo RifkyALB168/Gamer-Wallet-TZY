@@ -71,6 +71,13 @@ Setiap anggota memiliki satu alur CRUD lengkap yang digunakan dari frontend, sat
 
 Path di tabel relatif terhadap `/api/v1`. Setiap pemilik modul mendokumentasikan endpoint-nya di Swagger dan menjalankan tes modulnya pada alamat production. Anggota yang memegang deployment bersama mencatat konfigurasi infrastrukturnya di README.
 
+### Status tugas Rifky
+
+- **Sudah masuk `main`.** CRUD Wishlist dan migrasi dari penyimpanan lokal (`38b6d74`, `da30fbf`), tombol simpan dari Cari Game dan Detail Game, serta prioritas pembelian dengan Groq (`fc415df`).
+- **Terverifikasi di perubahan lokal.** Swagger Wishlist di `/docs` dan tujuh tes Jest untuk Wishlist. Uji dua akun pada database sementara memverifikasi CRUD, input salah (400), tanpa sesi (401), akses ke item akun lain (404), dan duplikasi (409). Dalam pengujian, penambahan duplikat tidak memicu panggilan CheapShark tambahan, dan hanya 10 dari 11 game milik akun dikirim ke Groq tiruan.
+- **Demo integrasi.** Groq langsung mengembalikan saran dengan HTTP 200 dari akun demo lokal. API Budget Planner berhasil menghitung estimasi dari Wishlist akun. Hubungan halaman Budget Planner ke API dan halaman login masih bergantung pada pekerjaan Ibnu dan Raken. Langkah demo dan pemeriksaan status HTTP ada di [dokumentasi API](./API-SPEC.md).
+- **Masih diperlukan untuk pengumpulan.** Review perubahan lokal melalui PR, koordinasikan penyelesaian integrasi dengan pemilik modul, uji Wishlist dan Groq pada alamat production setelah rilis, lalu kumpulkan link PR, screenshot demo, dan bukti HTTP untuk laporan.
+
 ## Milestone dan dependensi
 
 1. **Fondasi bersama.** Raken menyiapkan NestJS, registrasi/login, guard, format error, dan CORS. Ibnu dan Raken menyiapkan schema awal, Neon, dan migrasi. Fattan menyiapkan kontrak service LLM, Rosa menyiapkan struktur OpenAPI serta laporan, dan Rifky mengoordinasi kesepakatan kontrak sebelum modul bergantung satu sama lain.
