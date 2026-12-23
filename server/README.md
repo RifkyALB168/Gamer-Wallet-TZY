@@ -8,6 +8,8 @@
 
 API tersedia di `http://localhost:3000/api/v1` dengan port default. Gunakan database pengembangan yang kosong untuk migrasi pertama.
 
+Swagger Wishlist tersedia di `http://localhost:3000/docs` dan skema OpenAPI tersedia di `http://localhost:3000/docs-json`. Ambil access token dari register atau login, lalu tempel token di tombol **Authorize**.
+
 > Migrasi `20261212000000_auth_user_credentials` menghapus akun lama yang dibuat tanpa email/password (beserta wishlist-nya) karena akun tersebut tidak bisa login.
 
 ### Variabel lingkungan
@@ -84,12 +86,15 @@ Setiap request memakai `Authorization: Bearer <access-token>`. Token diterbitkan
 | `GET /wishlist-items/:id` | | 200 dan satu item |
 | `PATCH /wishlist-items/:id` | `{"note":"Prioritas"}` (`""` mengosongkan catatan) | 200 dan item setelah diubah |
 | `DELETE /wishlist-items/:id` | | 204 |
+| `POST /wishlist-items/ai/priorities` | | 200 dan `{ gameId, title, priceUsd, reason }` |
 
 `:id` adalah UUID item wishlist, sedangkan `gameId` adalah ID CheapShark dalam bentuk string. Server mengambil judul, sampul, dan harga termurah dalam USD dari CheapShark saat item dibuat. Catatan disimpan sebagai teks dengan panjang maksimal 500 karakter.
 
 Request di luar kontrak menghasilkan 400. Token yang hilang, tidak valid, kedaluwarsa, atau mengacu ke akun yang sudah dihapus menghasilkan 401. Item yang tidak ada atau milik akun lain sama-sama menghasilkan 404. Query hanya memakai ID akun dari token. Respons daftar dan detail dikirim dengan `Cache-Control: private, no-store`.
 
 Penambahan game yang sama dua kali pada satu akun menghasilkan 409. Saat CheapShark gagal, penambahan menghasilkan 502 dan item tidak tersimpan.
+
+Saran prioritas memakai maksimal 10 game terbaru milik akun dengan harga USD tersimpan. Wishlist kosong menghasilkan 400. Cek status penolakan provider di bagian Service LLM bersama.
 
 ## Integrasi frontend
 
@@ -141,4 +146,4 @@ const result = await this.llm.generate({
 
 ## Tes
 
-Jalankan `npm test`. Tes memakai respons tiruan, jadi tidak memerlukan `GROQ_API_KEY`.
+Jalankan `npm run build` untuk membuat Prisma Client, lalu `npm test`. Tes memakai respons tiruan dan dapat dijalankan tanpa menghubungi database atau Groq.
