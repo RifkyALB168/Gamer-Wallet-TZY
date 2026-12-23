@@ -6,6 +6,7 @@ import { HealthModule } from "./health/health.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 import { BudgetPlansModule } from "./budget-plans/budget-plans.module";
 import { SearchPresetsModule } from "./search-presets/search-presets.module";
+import { ContactTicketModule } from "./contact-ticket/contact-ticket.module";
 
 @Module({
   imports: [
@@ -15,7 +16,8 @@ import { SearchPresetsModule } from "./search-presets/search-presets.module";
     HealthModule,
     WishlistModule,
     BudgetPlansModule,
-    SearchPresetsModule
+    SearchPresetsModule,
+    ContactTicketModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
