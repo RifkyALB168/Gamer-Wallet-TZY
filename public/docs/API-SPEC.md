@@ -17,3 +17,29 @@ Jika halaman login belum tersedia, pakai **Console** di tab frontend lokal untuk
 sessionStorage.setItem("gw:access-token", "<accessToken akun demo>");
 location.reload();
 ```
+
+# Dokumentasi API Game Gratis
+
+Kontrak endpoint ada di [README backend](../../server/README.md#game-gratis) dan Swagger bagian **Game Gratis**.
+
+## Demo
+
+1. Buka **Game Gratis** tanpa login. Daftar dan filter tetap tampil, sedangkan tombol bookmark dan rekomendasi tidak muncul.
+2. Masuk dengan akun demo, tekan **Simpan bookmark**, ubah statusnya menjadi **Sudah diklaim**, lalu muat ulang halaman untuk memastikan perubahan tersimpan.
+3. Pilih platform dan tekan **Minta rekomendasi** dengan Groq aktif. Giveaway yang sudah diklaim tidak ikut disarankan.
+4. Di Swagger, simpan giveaway yang sama lagi (409), akses ID bookmark dari akun kedua (404), kirim status asal (400), dan lepas token (401).
+
+## Pengukuran cache feed
+
+Diukur 29 Desember 2026 di komputer lokal dengan GamerPower asli dan 123 giveaway aktif, melalui `GET /api/v1/giveaways`.
+
+| Kondisi | Waktu respons |
+| --- | --- |
+| `MISS` (1 permintaan pertama) | 175,6 ms |
+| `HIT` (median 20 permintaan berurutan) | 1,8 ms |
+
+Selama 10 menit, seluruh permintaan `HIT` tidak memanggil GamerPower. Angka di production akan berbeda karena jaringan dan jumlah instance.
+
+## Hasil uji lokal
+
+Uji dengan dua akun pada database PostgreSQL sementara memverifikasi CRUD, 400, 401, 404 lintas akun, dan 409. Kegagalan GamerPower dan Groq disimulasikan: feed dan rekomendasi membalas 502, sedangkan daftar bookmark tetap dapat dibuka. Rekomendasi diuji dengan Groq tiruan. Verifikasi dengan Groq langsung dan production belum dilakukan.

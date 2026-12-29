@@ -8,7 +8,7 @@
 
 API tersedia di `http://localhost:3000/api/v1` dengan port default. Gunakan database pengembangan yang kosong untuk migrasi pertama.
 
-Swagger Wishlist tersedia di `http://localhost:3000/docs` dan skema OpenAPI tersedia di `http://localhost:3000/docs-json`. Ambil access token dari register atau login, lalu tempel token di tombol **Authorize**.
+Swagger untuk Wishlist dan Game Gratis tersedia di `http://localhost:3000/docs` dan skema OpenAPI tersedia di `http://localhost:3000/docs-json`. Ambil access token dari register atau login, lalu tempel token di tombol **Authorize**.
 
 > Migrasi `20261212000000_auth_user_credentials` menghapus akun lama yang dibuat tanpa email/password (beserta wishlist-nya) karena akun tersebut tidak bisa login.
 
@@ -95,6 +95,28 @@ Request di luar kontrak menghasilkan 400. Token yang hilang, tidak valid, kedalu
 Penambahan game yang sama dua kali pada satu akun menghasilkan 409. Saat CheapShark gagal, penambahan menghasilkan 502 dan item tidak tersimpan.
 
 Saran prioritas memakai maksimal 10 game terbaru milik akun dengan harga USD tersimpan. Wishlist kosong menghasilkan 400. Cek status penolakan provider di bagian Service LLM bersama.
+
+## Game Gratis
+
+| Method dan path | Body | Respons berhasil |
+| --- | --- | --- |
+| `GET /giveaways` (publik) | | 200 dan daftar giveaway aktif |
+| `POST /giveaway-bookmarks` | `{"giveawayId":609}` | 201 dan bookmark baru berstatus `SAVED` |
+| `GET /giveaway-bookmarks` | | 200 dan daftar bookmark akun |
+| `GET /giveaway-bookmarks/:id` | | 200 dan satu bookmark |
+| `PATCH /giveaway-bookmarks/:id` | `{"status":"CLAIMED"}` (`SAVED`, `CLAIMED`, atau `SKIPPED`) | 200 dan bookmark setelah diubah |
+| `DELETE /giveaway-bookmarks/:id` | | 204 |
+| `POST /giveaway-bookmarks/ai/picks` | `{"platform":"steam","type":"game"}` (keduanya opsional) | 200 dan 1-3 giveaway dengan `reason` |
+
+**Feed.** Server mengambil daftar dari GamerPower dengan timeout 5 detik dan menyimpannya di memori selama 10 menit. Permintaan yang datang bersamaan memakai satu panggilan. Jika GamerPower gagal, data lama dipakai paling lama satu jam sejak diambil, lalu GamerPower dicoba lagi setelah satu menit. Tanpa data lama, respons menjadi 502 atau 504. Header `X-Feed-Cache` berisi `HIT`, `MISS`, atau `STALE`. Cache berlaku per instance dan kosong saat server restart. Giveaway yang sudah melewati tanggal berakhir (dibaca sebagai UTC) tidak ditampilkan.
+
+**Bookmark.** Semua endpoint bookmark memerlukan Bearer token. Judul, harga, dan tautan disalin dari feed server, sehingga body hanya berisi `giveawayId`. Giveaway di luar feed aktif menghasilkan 404, duplikasi 409, dan bookmark milik akun lain 404. Bookmark tetap tersimpan setelah giveaway berakhir.
+
+**Rekomendasi.** Groq menerima maksimal 12 giveaway terbaru yang cocok dengan filter, tanpa giveaway yang sudah ditandai `CLAIMED` atau `SKIPPED` oleh akun. Tanpa kandidat, respons menjadi 400 dan Groq tidak dipanggil. ID di luar kandidat ditolak dengan 502. Status kegagalan lain ada di bagian Service LLM bersama.
+
+**Proxy lama.** Frontend tidak lagi memakai `/api/gamerpower`. File `api/gamerpower/[...path].js` dan proxy di `vite.config.js` bisa dihapus setelah frontend baru rilis di production dan berjalan normal.
+
+Urutan rilis: jalankan `npm run db:migrate`, rilis backend, lalu rilis frontend.
 
 ## Integrasi frontend
 
