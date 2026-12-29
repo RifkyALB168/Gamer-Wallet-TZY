@@ -8,6 +8,12 @@ import {
   UpdateContactTicketDto,
 } from './contact-ticket.dto';
 
+export interface TicketDraftResult {
+  subject: string;
+  message: string;
+  source: 'llm' | 'fallback';
+}
+
 @Injectable()
 export class ContactTicketService {
   constructor(
@@ -66,24 +72,79 @@ export class ContactTicketService {
     });
   }
 
-  async generateDraft(dto: DraftTicketDto) {
-    const prompt = `Buat draf pesan bantuan singkat (bahasa Indonesia, sopan, maks 3 kalimat) untuk aplikasi Gamer Wallet TZY. Kategori: ${dto.category}. Masalah: ${dto.issue}.`;
-
-    try {
-      const text = await (this.llm as any).generateText?.(prompt);
-      if (text) {
-        return {
-          subject: `[${dto.category}] ${dto.issue}`,
-          message: text.trim(),
-        };
-      }
-    } catch {
-      // Fallback jika LLM gagal/timeout agar UI tetap berjalan
-    }
+  private buildFallbackDraft(category: string, issue: string): TicketDraftResult {
+    const subject = `[${category}] ${issue}`.slice(0, 120);
+    const message =
+      `Halo tim Gamer Wallet TZY, saya mengalami kendala pada kategori ${category} ` +
+      `terkait ${issue}. Mohon bantuannya untuk pengecekan lebih lanjut. Terima kasih.`;
 
     return {
-      subject: `[${dto.category}] ${dto.issue}`,
-      message: `Halo tim Gamer Wallet TZY, saya mengalami kendala pada kategori ${dto.category} terkait ${dto.issue}. Mohon bantuannya untuk pengecekan lebih lanjut. Terima kasih.`,
+      subject,
+      message: message.slice(0, 1000),
+      source: 'fallback',
     };
+  }
+
+  private extractText(raw: unknown): string {
+    if (typeof raw === 'string') return raw;
+    if (raw && typeof raw === 'object') {
+      const record = raw as Record<string, unknown>;
+      if (typeof record.text === 'string') return record.text;
+      if (typeof record.content === 'string') return record.content;
+    }
+    return '';
+  }
+
+  async generateDraft(dto: DraftTicketDto): Promise<TicketDraftResult> {
+    const category = dto.category.trim();
+    const issue = dto.issue.trim();
+    const fallback = this.buildFallbackDraft(category, issue);
+
+    const prompt = [
+      'Buat draf tiket bantuan singkat dalam bahasa Indonesia yang sopan (maksimal 3 kalimat).',
+      'Kembalikan HANYA JSON valid dengan format {"subject":"...","message":"..."}.',
+      `Kategori: ${category}`,
+      `Ringkasan masalah: ${issue}`,
+    ].join('\n');
+
+    try {
+      const llmClient = this.llm as unknown as {
+        generate?: (input: unknown) => Promise<unknown>;
+      };
+      if (typeof llmClient.generate !== 'function') {
+        return fallback;
+      }
+
+      const raw = await llmClient.generate(prompt);
+      const text = this.extractText(raw).trim();
+      if (!text) return fallback;
+
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]) as {
+          subject?: unknown;
+          message?: unknown;
+        };
+        const subject =
+          typeof parsed.subject === 'string' ? parsed.subject.trim() : '';
+        const message =
+          typeof parsed.message === 'string' ? parsed.message.trim() : '';
+        if (subject && message) {
+          return {
+            subject: subject.slice(0, 120),
+            message: message.slice(0, 1000),
+            source: 'llm',
+          };
+        }
+      }
+
+      return {
+        subject: fallback.subject,
+        message: text.slice(0, 1000),
+        source: 'llm',
+      };
+    } catch {
+      return fallback;
+    }
   }
 }
