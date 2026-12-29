@@ -11,8 +11,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { method = "GET", body, token, signal } = {}) {
-  const timeout = AbortSignal.timeout(10000);
+export async function apiRequest(path, { method = "GET", body, token, signal, timeoutMs = 10000 } = {}) {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch(API_BASE + path, {
     method,
     headers: {
