@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api.js";
 import { getAccessToken, subscribeSession } from "../services/authSession.js";
 
@@ -28,27 +28,55 @@ export default function ContactTicketSection() {
 
   useEffect(() => subscribeSession(() => setToken(getAccessToken())), []);
 
-  const loadData = useCallback(async () => {
-    if (!token) {
+  const refreshData = useCallback(async (authToken) => {
+    if (!authToken) {
       setUser(null);
       setTickets([]);
       return;
     }
     try {
       const [me, list] = await Promise.all([
-        apiRequest("/auth/me", { token }),
-        apiRequest("/contact-tickets", { token }),
+        apiRequest("/auth/me", { token: authToken }),
+        apiRequest("/contact-tickets", { token: authToken }),
       ]);
       setUser(me);
       setTickets(Array.isArray(list) ? list : []);
     } catch (err) {
       setError(err.message || "Gagal memuat data tiket.");
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let active = true;
+
+    const run = async () => {
+      if (!token) {
+        if (active) {
+          setUser(null);
+          setTickets([]);
+        }
+        return;
+      }
+
+      try {
+        const [me, list] = await Promise.all([
+          apiRequest("/auth/me", { token }),
+          apiRequest("/contact-tickets", { token }),
+        ]);
+        if (!active) return;
+        setUser(me);
+        setTickets(Array.isArray(list) ? list : []);
+      } catch (err) {
+        if (!active) return;
+        setError(err.message || "Gagal memuat data tiket.");
+      }
+    };
+
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const handleGenerateDraft = async () => {
     if (!issue.trim()) {
@@ -96,10 +124,11 @@ export default function ContactTicketSection() {
         setNotice("Tiket bantuan berhasil dikirim.");
       }
       setEditingId(null);
+      setCategory(CATEGORIES[0]);
       setIssue("");
       setSubject("");
       setMessage("");
-      await loadData();
+      await refreshData(token);
     } catch (err) {
       setError(err.message || "Gagal menyimpan tiket.");
     } finally {
@@ -122,7 +151,7 @@ export default function ContactTicketSection() {
     try {
       await apiRequest(`/contact-tickets/${id}`, { method: "DELETE", token });
       setNotice("Tiket berhasil dihapus.");
-      await loadData();
+      await refreshData(token);
     } catch (err) {
       setError(err.message || "Gagal menghapus tiket.");
     }
@@ -136,7 +165,7 @@ export default function ContactTicketSection() {
         token,
         body: { status },
       });
-      await loadData();
+      await refreshData(token);
     } catch (err) {
       setError(err.message || "Gagal mengubah status tiket.");
     }
@@ -259,6 +288,7 @@ export default function ContactTicketSection() {
                 type="button"
                 onClick={() => {
                   setEditingId(null);
+                  setCategory(CATEGORIES[0]);
                   setSubject("");
                   setMessage("");
                 }}
