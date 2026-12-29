@@ -1,26 +1,9 @@
-const API_BASE = "/api/gamerpower";
+import { apiRequest } from "./api.js";
 
+/** Giveaway aktif dari feed GamerPower di backend. */
 export async function getGiveaways({ signal } = {}) {
-  const response = await fetch(`${API_BASE}/giveaways?sort-by=date`, { signal });
-
-  if (!response.ok) {
-    throw new Error(`Gagal mengambil data GamerPower (HTTP ${response.status}).`);
-  }
-
-  const data = await response.json();
-
-  // untuk mencegah error bila respons bukan array, misal respons error dari API
-  // berguna bila API GamerPower sedang down atau ada masalah lain
-  if (!Array.isArray(data)) {
-    throw new Error(
-      data?.status_message ||
-        data?.message ||
-        "Format data dari GamerPower tidak sesuai."
-    );
-  }
-
-  return data.filter((item) => {
-    const status = String(item?.status ?? "Active").toLowerCase();
-    return status === "active";
-  });
+  const data = await apiRequest("/giveaways", { signal });
+  // Berjaga bila yang membalas bukan backend, misalnya proxy yang salah arah.
+  if (!Array.isArray(data)) throw new Error("Format data giveaway tidak sesuai.");
+  return data;
 }

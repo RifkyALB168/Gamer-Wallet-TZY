@@ -18,6 +18,12 @@ enum TicketStatus {
   RESOLVED
 }
 
+enum GiveawayBookmarkStatus {
+  SAVED
+  CLAIMED
+  SKIPPED
+}
+
 model User {
   id            String         @id @default(uuid()) @db.Uuid
   email         String         @unique @db.VarChar(254)
@@ -29,6 +35,7 @@ model User {
   budgetPlans   BudgetPlan[]
   searchPresets SearchPreset[]
   contactTickets ContactTicket[]
+  giveawayBookmarks GiveawayBookmark[]
 }
 
 model WishlistItem {
@@ -92,4 +99,24 @@ model ContactTicket {
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model GiveawayBookmark {
+  id           String                 @id @default(uuid()) @db.Uuid
+  userId       String                 @db.Uuid
+  giveawayId   Int
+  title        String                 @db.VarChar(255)
+  type         String                 @db.VarChar(50)
+  platforms    String                 @db.VarChar(255)
+  worthUsd     Decimal?               @db.Decimal(10, 2)
+  thumbnailUrl String?
+  giveawayUrl  String
+  endDate      DateTime?
+  status       GiveawayBookmarkStatus @default(SAVED)
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, giveawayId])
+  @@index([userId, createdAt, id])
 }

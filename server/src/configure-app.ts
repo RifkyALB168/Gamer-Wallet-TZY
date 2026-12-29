@@ -3,6 +3,9 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { parseCorsOrigins } from "./common/cors";
 import { validationExceptionFactory } from "./common/validation-exception.factory";
+import { GiveawayBookmarksModule } from "./giveaway-bookmarks/giveaway-bookmarks.module";
+import { GiveawayPicksModule } from "./giveaway-bookmarks/giveaway-picks.module";
+import { GiveawaysModule } from "./giveaways/giveaways.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 
 export function configureApp(app: INestApplication) {
@@ -30,6 +33,8 @@ export function configureApp(app: INestApplication) {
     .addBearerAuth()
     .build();
   SwaggerModule.setup("docs", app, () =>
-    SwaggerModule.createDocument(app, swagger, { include: [WishlistModule] }),
+    SwaggerModule.createDocument(app, swagger, {
+      include: [WishlistModule, GiveawaysModule, GiveawayBookmarksModule, GiveawayPicksModule],
+    }),
   );
 }
