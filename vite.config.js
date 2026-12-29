@@ -13,6 +13,15 @@ export default defineConfig({
         secure: true,
         rewrite: (path) => path.replace(/^\/api\/gamerpower/, "/api"),
       },
+      "/api/budget-plans": {
+        // API rencana anggaran sendiri (backend Nest). Di production umumnya
+        // VITE_API_BASE_URL menunjuk langsung ke host API; proxy ini hanya
+        // untuk pengembangan lokal tanpa CORS.
+        target: "http://localhost:3000",
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, ""),
+      },
     },
   },
 });
