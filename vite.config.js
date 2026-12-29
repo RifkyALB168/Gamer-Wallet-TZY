@@ -14,6 +14,8 @@ export default defineConfig({
         secure: true,
         rewrite: (path) => path.replace(/^\/api\/gamerpower/, "/api"),
       },
+      // "/api/v1" di atas sudah meneruskan /budget-plans ke backend Nest
+      // (prefix global "api/v1"); tidak perlu proxy khusus di sini.
     },
   },
 });

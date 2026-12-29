@@ -69,12 +69,56 @@ export function hitungRingkasanBudget({ totalTarget, tabunganPerBulan } = {}) {
 }
 
 export function totalHargaGameTerpilih(games = [], rate = 0) {
-  return games.reduce((total, game) => {
-    if (!game || !game.dipilih) return total;
-    if (Number.isFinite(game.hargaIdr)) return total + Number(game.hargaIdr);
-    if (Number.isFinite(game.hargaUsd)) {
-      return total + Math.round(Number(game.hargaUsd) * (Number(rate) || 0));
-    }
-    return total;
-  }, 0);
+  // Pembulatan sekali di akhir, sama seperti hitungTotalIdr di backend.
+  // Harga rupiah per item (hargaIdr) yang sudah jadi tetap dipakai apa adanya.
+  const hargaUsd = [];
+  let totalIdrLangsung = 0;
+
+  for (const game of games) {
+    if (!game || !game.dipilih) continue;
+    if (Number.isFinite(game.hargaIdr)) totalIdrLangsung += Number(game.hargaIdr);
+    else if (Number.isFinite(game.hargaUsd)) hargaUsd.push(Number(game.hargaUsd));
+  }
+
+  const kurs = Number(rate) || 0;
+  const totalUsd = hargaUsd.reduce((jumlah, harga) => jumlah + harga, 0);
+  return totalIdrLangsung + Math.round(totalUsd * kurs);
+}
+
+/**
+ * Total rupiah dari daftar harga USD dengan satu kurs.
+ * Pembulatan sekali di akhir, sama seperti backend.
+ */
+export function hitungTotalIdr(hargaUsd = [], rate = 0) {
+  const kurs = Number(rate);
+  if (!Number.isFinite(kurs) || kurs <= 0) {
+    throw new RangeError("Kurs USD ke IDR harus angka positif.");
+  }
+
+  const totalUsd = (Array.isArray(hargaUsd) ? hargaUsd : []).reduce(
+    (jumlah, harga) => jumlah + (Number(harga) || 0),
+    0,
+  );
+
+  return Math.round(totalUsd * kurs);
+}
+
+/**
+ * Estimasi bulan ala backend: ceil, total 0 memberi 0, nominal tidak valid melempar.
+ */
+export function hitungEstimasi(totalIdr, monthlyIdr) {
+  const total = Number(totalIdr);
+  const bulanan = Number(monthlyIdr);
+
+  if (!Number.isInteger(total) || total < 0) {
+    throw new RangeError("Total rupiah harus bilangan bulat dan tidak negatif.");
+  }
+
+  if (!Number.isInteger(bulanan) || bulanan <= 0) {
+    throw new RangeError("Sisihan per bulan harus bilangan bulat positif.");
+  }
+
+  if (total === 0) return 0;
+
+  return Math.ceil(total / bulanan);
 }
