@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ContactTicketService } from './service_contactticket';
 
-type AsyncMock = ReturnType<typeof jest.fn<(...args: any[]) => Promise<any>>>;
+type AsyncMock = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 
 describe('ContactTicketService', () => {
   const prismaMock = {
@@ -29,7 +29,11 @@ describe('ContactTicketService', () => {
 
   it('membuat tiket untuk user yang login', async () => {
     const dto = { category: 'Akun', subject: 'Login gagal', message: 'Token expired' };
-    prismaMock.contactTicket.create.mockResolvedValue({ id: 't1', userId: 'u1', ...dto });
+    prismaMock.contactTicket.create.mockResolvedValueOnce({
+      id: 't1',
+      userId: 'u1',
+      ...dto,
+    });
 
     const res = await service.create('u1', dto);
     expect(prismaMock.contactTicket.create).toHaveBeenCalledWith({
@@ -39,7 +43,7 @@ describe('ContactTicketService', () => {
   });
 
   it('membatasi findAll ke userId untuk non-admin dan membuka semua untuk ADMIN', async () => {
-    prismaMock.contactTicket.findMany.mockResolvedValue([]);
+    prismaMock.contactTicket.findMany.mockResolvedValueOnce([]);
 
     await service.findAll({ id: 'u1', role: 'USER' });
     expect(prismaMock.contactTicket.findMany).toHaveBeenLastCalledWith({
@@ -47,6 +51,7 @@ describe('ContactTicketService', () => {
       orderBy: { createdAt: 'desc' },
     });
 
+    prismaMock.contactTicket.findMany.mockResolvedValueOnce([]);
     await service.findAll({ id: 'admin1', role: 'ADMIN' });
     expect(prismaMock.contactTicket.findMany).toHaveBeenLastCalledWith({
       where: {},
@@ -69,7 +74,7 @@ describe('ContactTicketService', () => {
   });
 
   it('mengembalikan draf dari LLM jika JSON valid', async () => {
-    llmMock.generate.mockResolvedValue(
+    llmMock.generate.mockResolvedValueOnce(
       '{"subject":"[Harga & Kurs] Selisih IDR","message":"Mohon cek konversi kurs."}',
     );
 
@@ -86,7 +91,7 @@ describe('ContactTicketService', () => {
   });
 
   it('jatuh ke fallback template jika LLM gagal atau error', async () => {
-    llmMock.generate.mockRejectedValue(new Error('Groq timeout'));
+    llmMock.generate.mockRejectedValueOnce(new Error('Groq timeout'));
 
     const res = await service.generateDraft({
       category: 'Bug Aplikasi',
