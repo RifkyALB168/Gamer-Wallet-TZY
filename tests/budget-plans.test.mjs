@@ -10,27 +10,12 @@ import {
   PESAN_BELUM_MASUK,
   PESAN_WISHLIST_KOSONG,
 } from "../src/services/budgetPlans.js";
-import { SESSION_TOKEN_KEY, getSessionToken, hasSession } from "../src/services/authSession.js";
+import { clearAccessToken, getAccessToken, setAccessToken } from "../src/services/authSession.js";
 import { hitungEstimasi, hitungTotalIdr, totalHargaGameTerpilih } from "../src/utils/tabungan.js";
 
 const PLAN_ID = "3ec9a4f0-1234-4abc-8def-0123456789ab";
 const PLAN_BARU_ID = "11111111-2222-4333-8444-555555555555";
 const TOKEN = "header.payload.signature";
-
-function storageDari(isi) {
-  return {
-    getItem(kunci) {
-      return Object.prototype.hasOwnProperty.call(isi, kunci) ? isi[kunci] : null;
-    },
-    setItem(kunci, nilai) {
-      isi[kunci] = String(nilai);
-    },
-  };
-}
-
-function storageTokenMentah() {
-  return storageDari({ [SESSION_TOKEN_KEY]: TOKEN });
-}
 
 function responsJson(body, { status = 200 } = {}) {
   return {
@@ -83,7 +68,7 @@ test("nominal invalid 0, -5, 10.5, NaN ditolak sebelum fetch", async () => {
       () =>
         createBudgetPlan(
           { monthlyIdr, wishlistCount: 1 },
-          { fetchImpl, storage: storageTokenMentah() },
+          { fetchImpl, token: TOKEN },
         ),
       /bilangan bulat positif/,
     );
@@ -98,7 +83,7 @@ test("nama lebih dari 80 karakter ditolak sebelum fetch", async () => {
     () =>
       createBudgetPlan(
         { monthlyIdr: 100000, name: "x".repeat(81), wishlistCount: 1 },
-        { fetchImpl, storage: storageTokenMentah() },
+        { fetchImpl, token: TOKEN },
       ),
     /80 karakter/,
   );
@@ -112,7 +97,7 @@ test("wishlist kosong memblokir simpan tanpa fetch", async () => {
     () =>
       createBudgetPlan(
         { monthlyIdr: 100000, wishlistCount: 0 },
-        { fetchImpl, storage: storageTokenMentah() },
+        { fetchImpl, token: TOKEN },
       ),
     (error) => error.message === PESAN_WISHLIST_KOSONG,
   );
@@ -121,38 +106,34 @@ test("wishlist kosong memblokir simpan tanpa fetch", async () => {
 
 test("tanpa token sesi: simpan ditolak dengan pesan masuk, nol fetch", async () => {
   const fetchImpl = fetchRekam(() => responsJson({}));
+  clearAccessToken();
+  assert.equal(getAccessToken(), null);
 
-  for (const storage of [storageDari({}), storageDari({ [SESSION_TOKEN_KEY]: "  " }), null]) {
+  for (const token of [undefined, null, ""]) {
     await assert.rejects(
       () =>
         createBudgetPlan(
           { monthlyIdr: 100000, wishlistCount: 1 },
-          { fetchImpl, storage },
+          token === undefined ? { fetchImpl } : { fetchImpl, token },
         ),
       (error) => error.message === PESAN_BELUM_MASUK && error.status === 401,
     );
   }
+  assert.equal(getAccessToken(), null);
   assert.equal(fetchImpl.panggilan.length, 0);
 });
 
-test("authSession membaca JWT mentah dan JSON {token}/{accessToken}", () => {
-  assert.equal(getSessionToken(storageTokenMentah()), TOKEN);
-  assert.equal(
-    getSessionToken(storageDari({ [SESSION_TOKEN_KEY]: JSON.stringify({ token: "tok-a" }) })),
-    "tok-a",
-  );
-  assert.equal(
-    getSessionToken(
-      storageDari({ [SESSION_TOKEN_KEY]: JSON.stringify({ accessToken: "tok-b" }) }),
-    ),
-    "tok-b",
-  );
-  assert.equal(getSessionToken(storageDari({ [SESSION_TOKEN_KEY]: "{rusak" })), null);
-  assert.equal(getSessionToken(storageDari({ [SESSION_TOKEN_KEY]: "{\"token\":123}" })), null);
-  assert.equal(getSessionToken(null), null);
-  assert.equal(hasSession(storageTokenMentah()), true);
-  assert.equal(hasSession(storageDari({})), false);
-  assert.equal(SESSION_TOKEN_KEY, "gw:session:token");
+test("authSession (main) menyimpan token lewat get/setAccessToken", () => {
+  setAccessToken(TOKEN);
+  assert.equal(getAccessToken(), TOKEN);
+  setAccessToken(TOKEN);
+  assert.equal(getAccessToken(), TOKEN);
+  clearAccessToken();
+  assert.equal(getAccessToken(), null);
+  setAccessToken("tok-a");
+  assert.equal(getAccessToken(), "tok-a");
+  clearAccessToken();
+  assert.equal(getAccessToken(), null);
 });
 
 test("create mengirim Bearer dan body bersih, mengembalikan angka server apa adanya", async () => {
@@ -169,7 +150,7 @@ test("create mengirim Bearer dan body bersih, mengembalikan angka server apa ada
 
   const hasil = await createBudgetPlan(
     { monthlyIdr: 100000, name: "  Rencana liburan  ", wishlistCount: 2 },
-    { fetchImpl, storage: storageTokenMentah() },
+    { fetchImpl, token: TOKEN },
   );
 
   assert.deepEqual(hasil, planServer);
@@ -177,7 +158,7 @@ test("create mengirim Bearer dan body bersih, mengembalikan angka server apa ada
   assert.equal(fetchImpl.panggilan.length, 1);
 
   const [panggilan] = fetchImpl.panggilan;
-  assert.equal(panggilan.url, "/api/budget-plans");
+  assert.equal(panggilan.url, "/api/v1/budget-plans");
   assert.equal(panggilan.opsi.method, "POST");
   assert.equal(panggilan.opsi.headers.Authorization, `Bearer ${TOKEN}`);
   assert.deepEqual(JSON.parse(panggilan.opsi.body), {
@@ -199,7 +180,7 @@ test("list, get, update, delete memakai path dan method yang benar", async () =>
     }
     return responsJson(null, { status: 204 });
   });
-  const opsi = { fetchImpl, storage: storageTokenMentah() };
+  const opsi = { fetchImpl, token: TOKEN };
 
   assert.deepEqual(await listBudgetPlans(opsi), daftarServer);
   assert.deepEqual(await getBudgetPlan(PLAN_BARU_ID, opsi), daftarServer[1]);
@@ -213,10 +194,10 @@ test("list, get, update, delete memakai path dan method yang benar", async () =>
   assert.deepEqual(
     fetchImpl.panggilan.map((p) => `${p.opsi.method} ${p.url}`),
     [
-      "GET /api/budget-plans",
-      `GET /api/budget-plans/${PLAN_BARU_ID}`,
-      `PATCH /api/budget-plans/${PLAN_BARU_ID}`,
-      `DELETE /api/budget-plans/${PLAN_BARU_ID}`,
+      "GET /api/v1/budget-plans",
+      `GET /api/v1/budget-plans/${PLAN_BARU_ID}`,
+      `PATCH /api/v1/budget-plans/${PLAN_BARU_ID}`,
+      `DELETE /api/v1/budget-plans/${PLAN_BARU_ID}`,
     ],
   );
   assert.deepEqual(JSON.parse(fetchImpl.panggilan[2].opsi.body), { monthlyIdr: 150000 });
@@ -227,7 +208,7 @@ test("update dengan nominal invalid ditolak sebelum fetch", async () => {
 
   await assert.rejects(
     () =>
-      updateBudgetPlan(PLAN_ID, { monthlyIdr: 0 }, { fetchImpl, storage: storageTokenMentah() }),
+      updateBudgetPlan(PLAN_ID, { monthlyIdr: 0 }, { fetchImpl, token: TOKEN }),
     /bilangan bulat positif/,
   );
   assert.equal(fetchImpl.panggilan.length, 0);
@@ -239,7 +220,7 @@ test("404 lintas akun diteruskan apa adanya dengan status", async () => {
   );
 
   await assert.rejects(
-    () => getBudgetPlan(PLAN_ID, { fetchImpl, storage: storageTokenMentah() }),
+    () => getBudgetPlan(PLAN_ID, { fetchImpl, token: TOKEN }),
     (error) => error.message === "Rencana anggaran tidak ditemukan." && error.status === 404,
   );
   assert.equal(fetchImpl.panggilan.length, 1);
@@ -258,11 +239,11 @@ test("explain memetakan respons dan meneruskan 502 tanpa teks", async () => {
 
   const hasil = await explainBudgetPlan(PLAN_ID, {
     fetchImpl: fetchOk,
-    storage: storageTokenMentah(),
+    token: TOKEN,
   });
 
   assert.deepEqual(hasil, penjelasanServer);
-  assert.equal(fetchOk.panggilan[0].url, "/api/budget-plans/ai/explain");
+  assert.equal(fetchOk.panggilan[0].url, "/api/v1/budget-plans/ai/explain");
   assert.equal(fetchOk.panggilan[0].opsi.method, "POST");
   assert.deepEqual(JSON.parse(fetchOk.panggilan[0].opsi.body), { planId: PLAN_ID });
 
@@ -271,7 +252,7 @@ test("explain memetakan respons dan meneruskan 502 tanpa teks", async () => {
   );
 
   await assert.rejects(
-    () => explainBudgetPlan(PLAN_ID, { fetchImpl: fetch502, storage: storageTokenMentah() }),
+    () => explainBudgetPlan(PLAN_ID, { fetchImpl: fetch502, token: TOKEN }),
     (error) =>
       error.message === "Layanan AI tidak mengirim penjelasan, coba lagi." &&
       error.status === 502 &&
@@ -302,7 +283,7 @@ test("alir create lalu list lalu explain memakai token yang sama dan mapping ser
     if (urutan === 2) return responsJson([dibuat]);
     return responsJson(penjelasan);
   });
-  const opsi = { fetchImpl, storage: storageTokenMentah() };
+  const opsi = { fetchImpl, token: TOKEN };
 
   const hasilBuat = await createBudgetPlan({ monthlyIdr: 100000, wishlistCount: 2 }, opsi);
   assert.equal(hasilBuat.id, PLAN_ID);
@@ -320,9 +301,9 @@ test("alir create lalu list lalu explain memakai token yang sama dan mapping ser
   assert.deepEqual(
     fetchImpl.panggilan.map((p) => `${p.opsi.method} ${p.url}`),
     [
-      "POST /api/budget-plans",
-      "GET /api/budget-plans",
-      "POST /api/budget-plans/ai/explain",
+      "POST /api/v1/budget-plans",
+      "GET /api/v1/budget-plans",
+      "POST /api/v1/budget-plans/ai/explain",
     ],
   );
   assert.ok(fetchImpl.panggilan.every((p) => p.opsi.headers.Authorization === `Bearer ${TOKEN}`));

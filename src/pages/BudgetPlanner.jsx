@@ -7,7 +7,7 @@ import TimelineCard from "../components/budget/TimelineCard";
 import { useBudget } from "../hooks/useBudget";
 import { useExchangeRate } from "../hooks/useExchangeRate";
 import { useWishlist } from "../hooks/useWishlist";
-import { hasSession } from "../services/authSession.js";
+import { getAccessToken } from "../services/authSession.js";
 import { totalHargaGameTerpilih } from "../utils/tabungan";
 
 export function BudgetPlanner() {
@@ -17,16 +17,16 @@ export function BudgetPlanner() {
 
   const { rate, date, loading, error, source, refresh } = useExchangeRate();
 
-  // Item wishlist disimpan sebagai { id, judul, cover, hargaUsd }.
+  // Item wishlist dari server berbentuk { id, gameId, title, coverUrl, priceUsd }.
   // Picker butuh dipilih, jadi semua item dinyalakan secara default:
   // server menghitung seluruh wishlist akun, bukan subset yang tercentang.
   const games = useMemo(
     () =>
       (Array.isArray(items) ? items : []).map((item) => ({
         id: item.id,
-        judul: item.judul,
-        cover: item.cover,
-        hargaUsd: item.hargaUsd,
+        judul: item.title,
+        cover: item.coverUrl,
+        hargaUsd: item.priceUsd,
         dipilih: true,
       })),
     [items],
@@ -90,7 +90,7 @@ export function BudgetPlanner() {
     timelineRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [totalWishlist]);
 
-  const masuk = hasSession();
+  const masuk = Boolean(getAccessToken());
 
   return (
     <main className="min-h-screen bg-stone-950 px-4 py-8 text-gray-100 sm:px-6 lg:px-10">

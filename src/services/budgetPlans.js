@@ -1,12 +1,13 @@
-import { getSessionToken } from "./authSession.js";
+import { getAccessToken } from "./authSession.js";
 
-// Base URL API. Di browser bisa di-override lewat VITE_API_BASE_URL; di luar
-// Vite (test Node) import.meta.env tidak ada, jadi langsung pakai "/api".
+// Base URL API sama seperti src/services/api.js: override lewat
+// VITE_API_BASE_URL; di luar Vite (test Node) import.meta.env tidak ada,
+// jadi langsung pakai "/api/v1" (prefix global server Nest).
 const BASE_URL_DEFAULT = (() => {
   try {
-    return import.meta.env?.VITE_API_BASE_URL ?? "/api";
+    return import.meta.env?.VITE_API_BASE_URL ?? "/api/v1";
   } catch {
-    return "/api";
+    return "/api/v1";
   }
 })();
 
@@ -124,7 +125,7 @@ async function bacaBody(response) {
  * @param {string} [opsi.method] default "GET"
  * @param {object} [opsi.body] body JSON
  * @param {string | null} [opsi.token] paksa token tertentu; null berarti tanpa token
- * @param {{ getItem: (kunci: string) => string | null }} [opsi.storage] sumber token sesi
+ * @param {unknown} [opsi.storage] diabaikan; dipertahankan untuk kompatibilitas pemanggil lama
  * @param {typeof fetch} [opsi.fetchImpl] pengganti fetch (test)
  * @param {string} [opsi.baseUrl] override base URL
  * @returns {Promise<any>} body JSON dari server, atau null untuk 204
@@ -134,12 +135,12 @@ async function requestBudgetPlans(path, opsi = {}) {
     method = "GET",
     body,
     token,
-    storage,
     fetchImpl,
     baseUrl = BASE_URL_DEFAULT,
   } = opsi;
 
-  const tokenAktif = token !== undefined ? token : getSessionToken(storage);
+  // Token sesi tunggal di authSession.js (main): getAccessToken().
+  const tokenAktif = token !== undefined ? token : getAccessToken();
   if (!tokenAktif) {
     throw galatStatus(PESAN_BELUM_MASUK, 401);
   }

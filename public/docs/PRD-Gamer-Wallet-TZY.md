@@ -1,192 +1,105 @@
-# PRD Gamer Wallet TZY
+# PRD Gamer Wallet TZY — Tugas Besar II
 
-Terakhir diperbarui: 22 Oktober 2026
+Diperbarui 29 Desember 2026 berdasarkan `main` di GitHub pada commit [`d6754cb`](https://github.com/RifkyALB168/Gamer-Wallet-TZY/commit/d6754cb). Status per anggota memisahkan implementasi yang sudah masuk `main` dan pengujian yang sudah dijalankan di production.
 
-## Ringkasan
+## Keputusan tim
 
-Gamer Wallet TZY adalah aplikasi web yang membantu gamer Indonesia memutuskan kapan dan di mana membeli game PC dengan harga terbaik, dengan harga dalam rupiah dan perencanaan budget bulanan. Pengguna mencari game, membandingkan harga antar toko, menyimpan game ke wishlist, lalu melihat berapa bulan uang jajan game dibutuhkan untuk membelinya. Halaman terpisah menampilkan game gratis yang sedang dibagikan, supaya pengguna tidak membeli game yang sebentar lagi gratis.
+- Keenam anggota sudah menyetujui pembagian tugas di PRD ini.
+- Tenggat pengumpulan akhir yang tercatat adalah **20 Desember 2026**.
+- Styling frontend menggunakan **Tailwind CSS**, meneruskan stack frontend UTS.
+- Rilis production awal sudah berjalan dengan frontend dan backend di Vercel serta database Neon PostgreSQL. Backend memakai opsi cadangan Vercel karena layanan Free Render meminta kartu.
 
-Aplikasi dibuat dengan React oleh tim 6 orang untuk tugas besar Perancangan dan Pemrograman Web. Tidak ada backend: data harga dan giveaway datang dari tiga API publik, dan data pengguna disimpan di localStorage.
+## Link production
 
-## Latar belakang dan masalah
+| Layanan | Link | Status |
+| --- | --- | --- |
+| Frontend | [Gamer Wallet TZY](https://gamer-wallet-tzy.vercel.app/) | Home, Detail Game, dan Wishlist merespons HTTP 200. |
+| Wishlist | [Halaman Wishlist](https://gamer-wallet-tzy.vercel.app/wishlist) | Halaman dapat dibuka. CRUD dan Groq terverifikasi melalui API production dengan akun demo. Uji dari UI sesudah login menunggu UI akun. |
+| Backend | [Health check](https://project-uqkk5.vercel.app/api/v1/health) | HTTP 200. API versi 1 tersedia melalui `/api/v1`. |
+| Dokumentasi API | [Swagger](https://project-uqkk5.vercel.app/docs) · [OpenAPI JSON](https://project-uqkk5.vercel.app/docs-json) | HTTP 200. Cakupan saat ini adalah Wishlist. |
+| Database | Neon PostgreSQL, region Singapura | Lima migrasi Prisma sudah diterapkan. |
 
-Gamer dengan uang jajan terbatas sulit memutuskan kapan sebuah game layak dibeli. Ada empat masalah yang ingin diselesaikan:
+## Tujuan dan ruang lingkup
 
-- Harga dari sumber data seperti CheapShark berbentuk USD, sehingga pengguna harus menghitung sendiri ke rupiah.
-- Harga dan diskon berbeda antar toko dan berubah cepat, jadi toko termurah hari ini sulit diketahui.
-- Game yang dibagikan gratis sementara mudah terlewat, dan ada pengguna yang membeli game yang tak lama kemudian gratis.
-- Tidak ada patokan kapan wishlist bisa terbeli dari uang jajan bulanan.
+Gamer Wallet TZY membantu gamer PC Indonesia membandingkan harga dalam rupiah, menyimpan game yang diincar, merencanakan tabungan, dan menemukan giveaway aktif. Versi akhir mempertahankan frontend UTS (React, Vite, Tailwind, React Router) dan menambahkan backend REST, akun, penyimpanan PostgreSQL, serta bantuan LLM pada fitur yang relevan. Pengunjung tetap dapat membuka katalog, Detail Game, dan Game Gratis tanpa login. Login diperlukan untuk menyimpan data pribadi dan memakai bantuan LLM.
 
-## Tujuan dan indikator keberhasilan
+Versi akhir mencakup Home, Cari Game, Detail Game, Game Gratis, Wishlist, Budget Planner, Kontak/Tentang, dan 404, serta Register, Login, dan pengaturan profil. Pembelian tetap terjadi di toko melalui tautan resmi dari penyedia data. Pembayaran, notifikasi harga, dan integrasi akun toko berada di luar lingkup.
 
-Proyek berhasil jika pengguna bisa menemukan harga terbaik, merencanakan pembelian, dan tidak melewatkan game gratis, dan jika tim memenuhi rubrik tugas besar.
+## Audit terhadap spesifikasi pengumpulan
 
-| Tujuan | Indikator keberhasilan |
+Spesifikasi membagi nilai menjadi **20% kelompok** (Git, laporan, integrasi) dan **80% individu** (Git, backend, frontend, testing, keamanan, optimasi, deployment, dan integrasi LLM). Checklist individu mencantumkan REST, CRUD lewat Prisma, validasi DTO dan sanitasi, error handling, testing, serta implementasi fitur LLM. Checklist kelompok mencantumkan autentikasi dan otorisasi JWT, Swagger/OpenAPI, CORS dan variabel lingkungan, optimasi, deployment production, serta integrasi LLM.
+
+| Aspek | Kondisi di repo saat audit | Yang diperlukan untuk pengumpulan |
+| --- | --- | --- |
+| Git kelompok dan individu | Riwayat PR dan merge tersedia, termasuk PR #18 untuk verifikasi rilis Wishlist. | Lengkapi referensi commit dan PR tiap anggota di laporan akhir. |
+| Frontend UTS | Cari Game dan Detail Game memakai CheapShark. Preset, Wishlist akun, dan UI tiket sudah tersedia. Game Gratis memakai GamerPower melalui proxy. | Selesaikan UI akun/profil, feed Home, Budget Planner berbasis Wishlist, bookmark Game Gratis, dan alur LLM yang masih terbuka. |
+| REST, backend, dan database | NestJS, Prisma, dan Neon berjalan. Resource `WishlistItem`, `SearchPreset`, `BudgetPlan`, dan `ContactTicket` sudah ada. | Tambahkan CRUD `PlayerProfile` dan `GiveawayBookmark`, lalu terapkan migrasinya. |
+| Validasi, sanitasi, dan error | Validasi DTO global dan penanganan exception sudah ada. Wishlist sudah diuji dengan sejumlah input dan keadaan sesi yang gagal. | Lengkapi tes input, status HTTP, dan state loading, kosong, atau gagal untuk alur yang tersisa. |
+| Autentikasi, otorisasi, dan keamanan | API register/login, JWT, guard, CORS, dan peran admin untuk tiket sudah masuk `main`. Pemisahan Wishlist dua akun teruji di production. | Hubungkan UI login dan uji kepemilikan resource serta peran admin pada modul masing-masing. |
+| Testing | Build frontend dan backend lulus pada `d6754cb`. Sebanyak 25 tes Jest lulus, termasuk tujuh tes Wishlist. Lint masih melaporkan empat error di `ContactTicketSection`, `Footer`, dan `NotFound`. | Lengkapi tes per modul dan skenario integrasi, lalu jalankan ulang build, lint, dan tes sebelum rilis akhir. |
+| Dokumentasi dan laporan | [Dokumentasi API](./API-SPEC.md), Swagger Wishlist, dan laporan bukti Rifky sudah tersedia. | Perluas cakupan Swagger, lengkapi README setup dan rilis, lalu gabungkan bukti setiap anggota dalam laporan kelompok. |
+| Optimasi | Pencarian memakai debounce, kurs memakai cache, dan proxy GamerPower mengirim header cache. Uji duplikasi Wishlist menunjukkan satu panggilan CheapShark untuk dua percobaan penambahan game yang sama. | Lampirkan pengukuran debounce dan cache katalog, kurs, serta feed dengan kondisi uji yang sama. |
+| Deployment | Rilis awal frontend, backend, dan database sudah aktif. Health check, Swagger, dan API Wishlist termasuk Groq sudah terverifikasi. | Verifikasi alur UI yang masih terbuka di production dan catat prosedur rilis ulang. |
+| LLM | Service Groq bersama tersedia. Wishlist teruji di production dan endpoint penjelasan Budget Plan sudah ada. Draf tiket masih memakai fallback template. | Hubungkan filter Cari Game, ringkasan Home, penjelasan Budget Planner di UI, rekomendasi Game Gratis, dan draf tiket ke alur Groq masing-masing. |
+
+## Kriteria penerimaan produk
+
+| Area | Perilaku yang harus bisa didemokan |
 | --- | --- |
-| Menemukan harga terbaik | Detail game menampilkan harga di semua toko, diurutkan dari termurah, dalam rupiah |
-| Merencanakan pembelian | Budget Planner menampilkan total wishlist dan estimasi bulan menabung dari uang jajan yang diisi |
-| Tidak melewatkan game gratis | Halaman Game Gratis menampilkan giveaway aktif dan bisa difilter per platform |
-| Memenuhi rubrik tugas besar | Ada validasi form, loading dan error state, komponen reusable, aksesibilitas, dan data API tampil di halaman |
-| Kerja tim rapi | Minimal 15 commit di repository, target 3 commit atau lebih per anggota, semua lewat pull request |
+| Akun dan Home | Pengguna dapat mendaftar, login, membuka profil, serta mengubah preferensi. Home menampilkan deal dan giveaway dari API. Kegagalan satu feed tidak mengosongkan bagian lain. Pengguna yang login dapat meminta ringkasan Home dari LLM. |
+| Cari Game | Pencarian berdasarkan judul, filter harga dan toko, debounce, dan empty state tetap bekerja. Pengguna login bisa membuat, membuka, mengubah, dan menghapus preset pencarian. LLM dapat menerjemahkan kalimat pencarian ke filter yang bisa diperiksa sebelum diterapkan. |
+| Detail Game dan Wishlist | Detail menampilkan harga normal/diskon antar toko dalam rupiah, diurutkan dari termurah, serta rekor harga terendah jika tersedia. Tambah/hapus Wishlist berfungsi dari Cari Game dan Detail Game. Halaman Wishlist menampilkan daftar milik akun, total perkiraan rupiah, dan edit catatan. User bisa meminta bantuan memilih prioritas dari daftar tersebut. Grafik bulanan hanya tampil jika datanya tersedia. |
+| Game Gratis | Giveaway aktif dapat difilter berdasarkan platform dan tipe. Pengguna login dapat menyimpan giveaway dan memperbarui status bookmark atau menghapusnya. LLM menyusun shortlist dari giveaway aktif yang dikirim server. Atribusi GamerPower tetap ada. |
+| Budget Planner | Total dihitung dari item Wishlist milik akun, dengan input nominal bulanan bilangan bulat positif. Estimasi adalah pembulatan ke atas dari total rupiah dibagi nominal bulanan. Wishlist kosong menghasilkan 0 bulan. Pengguna dapat menyimpan, membaca, mengubah, dan menghapus rencana. LLM menjelaskan hasil hitung aplikasi. |
+| Kontak/Tentang | Info tim dan sumber data tetap publik. Form untuk pengguna login menyimpan tiket. Pemilik dapat melihat tiketnya dan mengubah atau menghapus tiket yang belum diproses. Admin dapat meninjau dan memperbarui status. LLM menyarankan draf dari kategori dan pilihan masalah, lalu pengguna dapat menyunting sebelum mengirim. |
 
-## Target pengguna
+Tampilan mendukung HP dan laptop, fokus keyboard terlihat, dan field tetap punya label serta pesan error. Harga rupiah diberi label perkiraan dan tanggal kurs bila tersedia. Data akun tetap ada saat pengguna keluar, masuk kembali, atau memakai perangkat lain. Untuk data UTS di `localStorage`, sediakan impor atas tindakan pengguna setelah login pada perangkat lama, dengan pencegahan duplikat Wishlist. Isi browser tidak langsung dikaitkan dengan akun yang baru masuk.
 
-Pengguna utama adalah gamer PC di Indonesia, terutama pelajar dan mahasiswa yang punya uang jajan game terbatas dan membeli game lewat toko digital.
+## Arsitektur dan kontrak bersama
 
-Contoh persona: Rafi, mahasiswa yang bermain di PC. Ia ingin:
+- **Frontend:** pertahankan `src/` dan build Vite di root. Gunakan klien API bersama dengan `VITE_API_BASE_URL`, penanganan sesi, dan pesan error yang konsisten.
+- **Backend:** gunakan Node.js, NestJS + TypeScript, Prisma + Neon PostgreSQL, JWT, dan Jest. Taruh backend di `server/` agar deploy frontend dan backend bisa dipisah di repo yang sama. Paparkan REST di `/api/v1` dan Swagger/OpenAPI di `/docs`. Sediakan endpoint health check yang tidak membuka detail internal.
+- **Data publik:** backend menyediakan adapter CheapShark, GamerPower, dan Frankfurter. Pindahkan pemanggilan halaman secara bertahap ke backend. Gunakan timeout dan cache berbatas waktu untuk respons publik. Pertahankan logika fallback UI saat provider gagal dan dokumentasikan kapan proxy GamerPower lama bisa dilepas.
+- **Data akun:** model utama `User`, `PlayerProfile`, `WishlistItem`, `SearchPreset`, `BudgetPlan`, `GiveawayBookmark`, dan `ContactTicket`. Setiap resource pribadi terkait `userId`. Gunakan constraint unik untuk profil per user, wishlist per game per user, dan bookmark per giveaway per user. Simpan harga snapshot Wishlist dalam USD; konversi saat tampil. Simpan nominal budget sebagai rupiah bulat.
+- **REST:** gunakan `POST` untuk membuat (201), `GET` untuk membaca (200), `PATCH` untuk mengubah (200), dan `DELETE` untuk menghapus (204). Untuk kegagalan gunakan 400 input tidak valid, 401 sesi tidak valid, 403 akses admin ditolak, 404 resource tidak ditemukan atau bukan milik peminta, dan 409 untuk konflik seperti duplikasi. Gunakan 429 saat batas permintaan tercapai dan status 5xx yang sesuai untuk kegagalan upstream. Error memakai format bersama `{ code, message, details? }`.
+- **Validasi dan otorisasi:** DTO memvalidasi tipe, batas panjang, angka, enum, dan query. Terapkan allowlist field, rapikan input teks, tolak properti asing, dan render konten sebagai teks. Hash password, tetapkan masa berlaku JWT, dan verifikasi JWT lewat guard untuk endpoint pribadi. Ambil identitas dari token, bukan body permintaan. Role admin hanya ditetapkan lewat prosedur backend. Gunakan query Prisma berbasis pemilik dan jangan log token, password, atau input kontak.
+- **LLM:** mulai dengan Groq melalui satu service backend yang dipakai semua modul, dengan model yang dapat disetel lewat environment. Tiap fitur punya input dan format keluaran terdefinisi, tombol pemicu di UI, penanganan timeout/error, serta validasi keluaran. Batasi jumlah data dan permintaan per akun. Kirim hanya data yang diperlukan, tanpa email, password, token, catatan pribadi, atau isi tiket. Angka, harga, rekomendasi yang merujuk ID, dan tautan tetap bersumber dari data aplikasi. Aksi simpan, kirim, dan ubah data tetap memerlukan tindakan pengguna. CRUD tetap berfungsi saat provider LLM gagal.
+- **Deployment:** rilis berjalan di Vercel Drop untuk frontend dan backend, dengan Neon untuk PostgreSQL. Frontend memakai rewrite SPA dan meneruskan `/api/v1` ke backend dari domain yang sama. Simpan `DATABASE_URL`, `JWT_SECRET`, dan `GROQ_API_KEY` di environment backend. Jalankan migrasi Prisma sebelum merilis perubahan schema. Deployment dari Vercel Drop perlu diperbarui lewat rilis terpisah setelah perubahan kode di-push.
 
-- melihat harga game langsung dalam rupiah,
-- tahu toko mana yang paling murah hari ini,
-- tahu kapan wishlist-nya bisa terbeli dari uang jajan bulanan,
-- tidak ketinggalan game yang sedang dibagikan gratis.
+## Pembagian tugas dan status per anggota
 
-## Ruang lingkup
+Setiap anggota bertanggung jawab atas satu alur CRUD dari frontend, satu fitur LLM yang bisa didemokan, dan bagian dari bukti kelompok. Kolom selesai mencatat implementasi yang sudah masuk `main`. Verifikasi production dicantumkan pada modul yang sudah diuji.
 
-Versi pertama mencakup tujuh halaman dan tiga API, tanpa akun pengguna dan tanpa backend.
-
-| Termasuk | Tidak termasuk |
-| --- | --- |
-| Tujuh halaman: Home, Cari Game, Detail Game, Game Gratis, Wishlist, Budget Planner, Kontak/Tentang | Login, akun pengguna, dan database |
-| Harga game PC dari CheapShark, ditampilkan dalam rupiah | Pembelian langsung di aplikasi |
-| Wishlist dan budget tersimpan di localStorage | Notifikasi harga atau email pengingat |
-| Tampilan responsif untuk HP dan laptop | Game konsol dan platform di luar data CheapShark |
-| Antarmuka berbahasa Indonesia | Pilihan bahasa lain dan mode offline |
-
-## Kebutuhan fungsional
-
-Setiap halaman punya satu tujuan pengguna dan kriteria penerimaan yang bisa dicek anggota tim saat review pull request.
-
-| Halaman | Sebagai pengguna, saya ingin... | Kriteria penerimaan |
-| --- | --- | --- |
-| Home | melihat deal terbaik hari ini dan ringkasan game gratis | Deal teratas dari CheapShark tampil sebagai kartu dengan harga rupiah dan badge diskon. Beberapa giveaway terbaru dari GamerPower tampil di bawahnya. Jika satu API gagal, bagian lain tetap tampil. |
-| Cari Game | mencari game dan menyaring hasilnya | Pencarian berdasarkan judul, filter rentang harga dan toko, pencarian menunggu pengguna berhenti mengetik sebelum memanggil API, dan ada tampilan khusus saat hasil kosong. |
-| Detail Game | membandingkan harga antar toko | Harga di setiap toko dalam rupiah, diurutkan dari termurah, dengan harga normal dan harga diskon. Ada tombol tambah dan hapus wishlist. |
-| Game Gratis | melihat game yang sedang dibagikan gratis | Daftar giveaway aktif, filter platform dan tipe, dan atribusi GamerPower di footer. |
-| Wishlist | menyimpan game yang ingin dibeli | Daftar game tersimpan, total harga dalam rupiah, hapus item, data tetap ada setelah halaman dimuat ulang, dan bisa dioperasikan dengan keyboard. |
-| Budget Planner | tahu berapa bulan menabung untuk wishlist | Form uang jajan per bulan (wajib diisi, angka lebih dari 0), pesan error di bawah field, dan hasil berupa total wishlist serta estimasi bulan menabung. |
-| Kontak/Tentang | menghubungi tim dan tahu sumber data | Form nama, email, dan pesan dengan validasi, pesan sukses setelah dikirim (disimulasikan, tanpa backend), serta info tim dan sumber data. |
-
-Estimasi bulan menabung dihitung dengan rumus berikut, dibulatkan ke atas. Jika wishlist kosong, hasilnya 0.
-
-```math
-\text{bulan menabung} = \left\lceil \frac{\text{total wishlist (Rp)}}{\text{uang jajan per bulan (Rp)}} \right\rceil
-```
-
-## Kebutuhan non-fungsional
-
-Bagian ini sekaligus menjadi checklist rubrik tugas besar.
-
-- **Loading dan error state:** setiap pemanggilan API punya skeleton saat memuat dan pesan error dengan tombol coba lagi. Kegagalan satu API tidak boleh mengosongkan seluruh halaman.
-- **Validasi form:** Budget Planner dan Kontak memvalidasi input sebelum diproses dan menampilkan pesan error yang jelas.
-- **Komponen reusable:** kartu game, badge diskon, label harga rupiah, serta komponen loading dan error dipakai di lebih dari satu halaman.
-- **Aksesibilitas:** seluruh fitur utama bisa dioperasikan dengan keyboard, setiap field form punya label, dan gambar punya teks alternatif.
-- **Responsif:** tampilan nyaman di layar HP dan laptop.
-- **Performa:** kurs USD ke IDR disimpan sementara di memori karena hanya berubah harian, dan pencarian tidak memanggil API di setiap ketikan.
-- **Kejujuran data:** harga rupiah ditandai sebagai perkiraan beserta tanggal kurs, karena dihitung dari kurs Bank Sentral Eropa, bukan kurs toko.
-
-## Arsitektur teknis
-
-Aplikasi berupa single-page app React yang dibangun dengan Vite, memakai React Router untuk perpindahan halaman. Halaman tidak memanggil API langsung: semua pemanggilan lewat fungsi di folder `services`, sehingga format URL dan penanganan error hanya ada di satu tempat.
-
-```mermaid
-flowchart LR
-    P["Halaman React<br/>Home, Cari Game, Detail Game,<br/>Game Gratis, Wishlist,<br/>Budget Planner, Kontak/Tentang"]
-    LS[("localStorage<br/>wishlist, budget")]
-    S1["services/cheapshark.js"]
-    S2["services/frankfurter.js"]
-    S3["services/gamerpower.js"]
-    A1["CheapShark API<br/>harga dan deal (USD)"]
-    A2["Frankfurter API<br/>kurs USD ke IDR"]
-    PX["Proxy CORS<br/>Vite dev atau serverless"]
-    A3["GamerPower API<br/>giveaway game gratis"]
-    P --> S1 --> A1
-    P --> S2 --> A2
-    P --> S3 --> PX --> A3
-    P <-->|baca dan tulis| LS
-```
-
-Halaman hanya berbicara dengan folder services, dan hanya GamerPower yang melewati proxy karena masalah CORS.
-
-| API | Fungsi | Catatan |
-| --- | --- | --- |
-| CheapShark | Harga dan deal game PC (USD) | Tanpa API key. Endpoint yang dipakai: `/deals`, `/games`, `/stores`. Dokumentasi di apidocs.cheapshark.com. |
-| Frankfurter | Kurs USD ke IDR | Tanpa API key, data Bank Sentral Eropa, diperbarui harian. Cek versi API di frankfurter.dev sebelum menulis service. |
-| GamerPower | Giveaway game gratis | Tanpa API key, wajib mencantumkan GamerPower sebagai sumber di footer. CORS kemungkinan diblokir, jadi lewat proxy. |
-
-Sebelum mulai coding, ketiga API dites dengan `fetch` dari DevTools console browser untuk memastikan mana yang butuh proxy.
-
-**Data di localStorage.** Wishlist menyimpan ID game, judul, gambar, dan harga terakhir dalam USD. Harga rupiah dihitung saat ditampilkan supaya selalu mengikuti kurs terbaru. Budget menyimpan satu angka uang jajan per bulan.
-
-**Struktur folder.**
-
-```text
-src/
-  components/   GameCard, DiscountBadge, PriceIDR, Loading, ErrorState
-  pages/        Home, Search, GameDetail, FreeGames, Wishlist, Budget, About
-  services/     cheapshark.js, frankfurter.js, gamerpower.js
-  hooks/        useWishlist, useBudget, useExchangeRate
-  utils/        formatRupiah, hitungBulanMenabung
-  App.jsx       routing
-```
-
-## Risiko dan mitigasi
-
-Risiko terbesar adalah CORS pada GamerPower, karena bisa mengosongkan halaman Game Gratis.
-
-| Risiko | Dampak | Mitigasi |
-| --- | --- | --- |
-| `fetch` ke GamerPower diblokir browser (CORS) | Halaman Game Gratis dan ringkasan di Home kosong | Proxy di dev server Vite saat development, serverless function (Vercel atau Netlify) saat deploy. Cadangan terakhir: salinan JSON di folder project yang tetap di-fetch. |
-| Frankfurter punya lebih dari satu versi API | Format URL salah dan kurs tidak terbaca | Baca dokumentasi di frankfurter.dev dulu, dan hanya satu fungsi di `services/frankfurter.js` yang memanggilnya. |
-| CheapShark lambat atau gagal | Home dan Cari Game kosong | Skeleton, pesan error dengan tombol coba lagi, dan pencarian yang menunggu pengguna berhenti mengetik. |
-| Konflik git di `App.jsx`, routing, dan style global | Merge conflict yang menghambat 6 anggota | Kerangka project di-push ke `main` lebih dulu, satu orang pemilik routing, branch per fitur, pull request wajib. |
-| Kurs ECB berbeda dari kurs toko | Harga rupiah sedikit meleset | Tampilkan label perkiraan dan tanggal kurs di setiap harga rupiah. |
-
-## Pembagian tugas
-
-Setiap anggota memegang satu halaman utama ditambah satu paket service, hook, atau komponen. Bebannya merata, dan tiap orang punya area kode sendiri sehingga konflik git berkurang.
-
-| Anggota | Peran | Halaman | Service, hook, dan komponen |
+| Anggota | Selesai | Masih tersisa | Tiket |
 | --- | --- | --- | --- |
-| Rifky | Koordinator, detail, dan wishlist | Detail Game, Wishlist | Tabel harga antar toko, `useWishlist` (localStorage), tombol tambah dan hapus wishlist, review pull request |
-| Affan | Data game | Cari Game | `services/cheapshark.js` (deals, games, stores), GameCard, DiscountBadge |
-| Raken | Fondasi dan tampilan | Home | Setup Vite dan React, React Router, layout dan navbar, komponen Loading dan ErrorState, deploy |
-| Ibnu | Budget dan kurs | Budget Planner | `services/frankfurter.js`, `useExchangeRate` (dengan cache), `formatRupiah`, PriceIDR, `useBudget`, `hitungBulanMenabung` |
-| Fattan | Game gratis | Game Gratis | `services/gamerpower.js`, proxy CORS, filter platform dan tipe |
-| Rosa | Kontak, footer, dan dokumentasi | Kontak/Tentang, halaman 404 | Validasi form Kontak, footer dengan atribusi GamerPower, README, pengecekan akhir responsif dan aksesibilitas |
+| **Rifky** | Detail Game dan tombol simpan dari Cari Game/Detail Game, migrasi Wishlist lokal, CRUD `/wishlist-items`, catatan, serta rekomendasi Groq di `/wishlist-items/ai/priorities`. Swagger dan tes Wishlist masuk lewat PR #18. API Wishlist dan Groq teruji di production. | Koordinasikan dan dokumentasikan demo production dari login, Cari Game, Detail Game, Wishlist hingga Budget Planner bersama Raken dan Ibnu. | [#21](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/21) |
+| **Affan** | Cari Game melalui CheapShark, filter judul/harga/toko, debounce, CRUD `/search-presets`, dan panel preset lewat PR #16. | Hubungkan kalimat pencarian ke filter yang bisa disunting lewat `/search-presets/ai/filters`. Uji input dan kegagalan provider, ukur debounce/cache katalog, dan verifikasi dari UI production. | [#22](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/22) |
+| **Raken** | Fondasi NestJS, API register/login dan pemeriksaan sesi, JWT, guard, serta CORS. Infrastruktur rilis tim sudah aktif di Vercel dan Neon. | Buat UI Register/Login/Logout dan profil (`/profiles`), ganti data mock Home dengan feed aktual, dan sambungkan ringkasan Groq (`/profiles/ai/home-summary`). Catat rilis dan verifikasi alur akun serta Home di production. | [#19](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/19) |
+| **Ibnu** | CRUD `/budget-plans`, perhitungan estimasi, dan endpoint Groq `/budget-plans/ai/explain` masuk lewat PR #17. Integrasi Budget Plan dan Wishlist sudah diuji lewat API lokal. | Ganti `mockGames` di UI dengan Wishlist akun. Hubungkan rencana tersimpan dan penjelasan Groq. Uji pembulatan, Wishlist kosong, nominal invalid, akses lintas akun, cache kurs, dan demo production. | [#20](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/20) |
+| **Fattan** | Daftar dan filter giveaway Game Gratis, proxy GamerPower, serta service Groq bersama tersedia. | Tambahkan CRUD `/giveaway-bookmarks` dan UI bookmark, pindahkan feed ke backend dengan cache dan timeout, serta hubungkan rekomendasi giveaway aktif (`/giveaway-bookmarks/ai/picks`). Uji dan ukur cache serta kegagalan provider. | [#23](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/23) |
+| **Rosa** | Halaman Kontak/Tentang dan CRUD `/contact-tickets` dengan akses pemilik dan admin. UI tiket memiliki fitur draf dengan fallback template. | Hubungkan `/contact-tickets/ai/draft` ke Groq melalui `LlmService.generate` dan verifikasi akses serta status tiket. Koordinasikan perluasan Swagger, selesaikan lint, QA HP/laptop dan aksesibilitas, serta gabungkan laporan kelompok. | [#24](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/24) |
 
-**Urutan pengerjaan** supaya tidak saling menunggu:
+Path API di tabel relatif terhadap `/api/v1`. Setiap pemilik modul mendokumentasikan endpoint-nya di Swagger, menguji modulnya di production, dan melampirkan bukti untuk laporan. Raken mencatat konfigurasi deployment bersama di README. Rosa menggabungkan hasil QA dan laporan kelompok.
 
-1. Raken mengirim kerangka project ke `main` lebih dulu, termasuk layout, navbar, Loading, dan ErrorState, baru anggota lain membuat branch.
-2. Service dikerjakan paling awal karena dipakai banyak halaman: `cheapshark.js` (Affan), `frankfurter.js`, `formatRupiah`, dan PriceIDR (Ibnu), `gamerpower.js` dan proxy (Fattan).
-3. Rifky membuat `useWishlist` lebih dulu, lalu memakainya di Detail Game dan Wishlist. Ibnu memakai `useWishlist` untuk menghitung total di Budget Planner.
-4. Rosa bisa langsung mulai dari Kontak/Tentang, halaman 404, dan footer karena tidak bergantung pada service lain.
-5. Home (Raken) dirakit paling akhir karena memakai GameCard dari Affan dan data GamerPower dari Fattan.
+### Status tugas Rifky
 
-Tiap anggota membuat minimal 3 commit lewat pull request sendiri, sehingga total commit melewati syarat 15.
+- **Sudah masuk `main`.** Integrasi Wishlist dan Detail Game [PR #8](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/8), CRUD Wishlist serta migrasi data lokal [PR #10](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/10), prioritas pembelian dengan Groq [PR #13](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/13), dan Swagger serta tujuh tes khusus Wishlist [PR #18](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/18).
+- **Verifikasi lokal di `d6754cb`.** Build frontend dan backend lulus, dengan 25 tes Jest lulus. Uji dua akun pada database sementara memverifikasi CRUD, input salah (400), tanpa sesi (401), akses ke item akun lain (404), dan duplikasi (409). Penambahan duplikat tidak memicu panggilan CheapShark tambahan, dan 10 dari 11 game milik akun dikirim ke Groq tiruan.
+- **Demo integrasi lokal.** Portal 2 ditemukan dari Cari Game, disimpan lewat Detail Game, dan catatannya tetap tampil setelah Wishlist dimuat ulang. Tombol **Minta saran** menerima HTTP 200 dari API Wishlist yang memakai Groq langsung. Integrasi sampai Budget Planner sudah teruji di API. Langkah demo dan pemeriksaan status HTTP ada di [dokumentasi API](./API-SPEC.md).
+- **Verifikasi production.** Uji langsung melalui API dari domain frontend mengonfirmasi login, CRUD Wishlist, duplikasi (409), pemisahan data dua akun (404), dan saran Groq untuk Portal 2 (200). Bukti tersedia di laporan kontribusi Rifky.
+- **Masih diperlukan untuk demo lengkap.** [Tiket Rifky #21](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/21) bergantung pada [UI akun #19](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/19) dan [integrasi Budget Planner #20](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/20).
 
-## Alur kerja tim dan milestone
+## Milestone dan dependensi
 
-Branch `main` diproteksi: semua perubahan masuk lewat pull request yang di-review minimal satu anggota lain. Nama branch memakai pola `feat/nama-fitur`, dan pesan commit memakai awalan `feat:`, `fix:`, atau `style:`. Pembagian tugas per anggota ada di bagian Pembagian tugas.
+1. **Fondasi dan rilis awal selesai.** NestJS, JWT, Prisma/Neon, service Groq, dan deployment Vercel sudah tersedia. Health check, Swagger Wishlist, dan API Wishlist sudah diuji di production.
+2. **Penyelesaian fitur masih berjalan.** Kerjakan tiket tiap anggota dan gabungkan migrasi baru secara berurutan. Gunakan mock untuk tes kegagalan provider.
+3. **Integrasi UI menunggu akun dan Budget Planner.** Rilis UI login dan sambungan Budget Planner ke Wishlist untuk mendemokan alur lengkap. Uji pemisahan dua akun dan persistensi data setelah halaman dimuat ulang.
+4. **Verifikasi rilis dan bukti pengumpulan masih tersisa.** Jalankan ulang build, lint, dan tes. Terapkan migrasi dan rilis ulang bila diperlukan, verifikasi alur dari domain production, lalu lengkapi README dan laporan dengan hasil uji dan pengukuran.
 
-**Definition of Done** untuk setiap fitur:
+## Bukti yang harus dikumpulkan
 
-- [ ] Sesuai kriteria penerimaan di bagian Kebutuhan fungsional
-- [ ] Ada loading state dan error state
-- [ ] Tampil baik di layar HP dan laptop
-- [ ] Bisa dioperasikan dengan keyboard
-- [ ] Tidak ada error di console browser
-- [ ] Pull request sudah di-review dan di-merge ke `main`
+**Kelompok (20%).** Link repo serta riwayat PR, laporan berisi pembagian kerja dan integrasi tiap modul, link frontend/backend/Swagger, bukti migrasi database dan alur production tanpa membocorkan kredensial, serta hasil build, lint, tes, dan pengukuran optimasi. Dalami QA UI dengan checklist `RUBRIK-Penilaian.md` yang sudah ada.
 
-**Milestone** (tanggal diisi tim setelah tenggat tugas diketahui):
+**Individu (80%).** Per anggota, cantumkan link commit/PR, penjelasan resource CRUD dan UI-nya, hasil tes Jest, contoh 400/401/403 atau 404 yang relevan, bukti satu optimasi yang terukur, dan screenshot/demo fitur LLM yang berjalan di production. Pengujian modul minimal mencakup CRUD berhasil, input salah, pengunjung tanpa sesi, akses lintas akun, serta keluaran LLM valid dan kegagalan provider dengan mock. Screenshot/API output yang dipakai sebagai bukti harus memakai akun dan data demo.
 
-1. Fondasi: setup Vite dan React, routing, layout, tes ketiga API, proxy GamerPower, dan komponen dasar.
-2. Halaman inti: Home, Cari Game, Detail Game, dan Game Gratis.
-3. Fitur pengguna: Wishlist, Budget Planner, dan Kontak/Tentang.
-4. Penyelesaian: aksesibilitas, responsif, state error, README, dan deploy.
-
-## Pertanyaan terbuka
-
-- [ ] Apakah setiap anggota setuju dengan pembagian tugasnya?
-- [ ] Kapan tenggat tugas besar, dan apakah hasil akhir wajib di-deploy online?
-- [ ] Styling memakai CSS biasa, CSS Modules, atau Tailwind?
-- [ ] Proxy GamerPower cukup di dev server Vite, atau perlu serverless function agar jalan setelah deploy
+Pertahankan kebiasaan proyek memakai branch per fitur dan review anggota lain sebelum merge. Minimal tiga commit bermakna per anggota dan 15 commit total tetap menjadi target internal dari PRD lama. Konfirmasi format laporan resmi dan kanal pengumpulan saat panduan kelas tersedia.

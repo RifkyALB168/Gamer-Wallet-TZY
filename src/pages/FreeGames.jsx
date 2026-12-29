@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getGiveaways } from "../services/gamerpower";
+import { useExchangeRate } from "../hooks/useExchangeRate";
+import { PriceIDR } from "../components/PriceIDR";
 
 const PLATFORM_OPTIONS = [
   { value: "all", label: "Semua platform" },
@@ -38,11 +40,17 @@ function formatDate(value) {
   }).format(date);
 }
 
-function GiveawayCard({ giveaway }) {
+function parseUsd(worth) {
+  const angka = parseFloat(String(worth ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(angka) && angka > 0 ? angka : null;
+}
+
+function GiveawayCard({ giveaway, rate }) {
   const platformText = giveaway.platforms || "Platform tidak disebutkan";
   const typeText = giveaway.type || "Giveaway";
   const title = giveaway.title || "Giveaway tanpa judul";
   const image = giveaway.thumbnail || giveaway.image;
+  const usd = parseUsd(giveaway.worth);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 transition hover:-translate-y-1 hover:border-emerald-400/60">
@@ -76,9 +84,9 @@ function GiveawayCard({ giveaway }) {
             <dd className="text-right text-slate-200">{platformText}</dd>
           </div>
           <div className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-slate-500">Nilai</dt>
+            <dt className="shrink-0 text-slate-500">Harga</dt>
             <dd className="text-right font-semibold text-emerald-300">
-              {giveaway.worth && giveaway.worth !== "N/A" ? giveaway.worth : "Gratis"}
+              {usd ? <PriceIDR usd={usd} rate={rate} /> : "Gratis"}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-3">
@@ -125,6 +133,7 @@ export default function FreeGames() {
   const [status, setStatus] = useState("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const { rate, date: rateDate } = useExchangeRate();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -272,7 +281,7 @@ export default function FreeGames() {
         {status === "success" && filteredGiveaways.length > 0 && (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {filteredGiveaways.map((giveaway) => (
-              <GiveawayCard key={giveaway.id} giveaway={giveaway} />
+              <GiveawayCard key={giveaway.id} giveaway={giveaway} rate={rate} />
             ))}
           </div>
         )}
@@ -289,8 +298,11 @@ export default function FreeGames() {
           </a>
           . Ketersediaan dan batas klaim dapat berubah sewaktu-waktu; periksa syarat di halaman sumber.
         </p>
+        <p className="mt-2 text-center text-xs leading-5 text-slate-500">
+          Nilai dalam rupiah adalah perkiraan dari kurs Bank Sentral Eropa
+          {rateDate ? ` per ${rateDate}` : ""}, bukan kurs toko.
+        </p>
       </div>
     </main>
   );
 }
-
