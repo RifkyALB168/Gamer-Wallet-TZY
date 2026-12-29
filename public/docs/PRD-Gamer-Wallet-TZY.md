@@ -1,13 +1,23 @@
 # PRD Gamer Wallet TZY — Tugas Besar II
 
-Diperbarui 21 November 2026. Audit memakai `origin/main` commit `56ab1ba` setelah fetch dari GitHub.
+Diperbarui 29 Desember 2026 berdasarkan `main` di GitHub pada commit [`d6754cb`](https://github.com/RifkyALB168/Gamer-Wallet-TZY/commit/d6754cb). Status per anggota memisahkan implementasi yang sudah masuk `main` dan pengujian yang sudah dijalankan di production.
 
 ## Keputusan tim
 
 - Keenam anggota sudah menyetujui pembagian tugas di PRD ini.
-- Tenggat pengumpulan akhir adalah **20 Desember 2026**.
+- Tenggat pengumpulan akhir yang tercatat adalah **20 Desember 2026**.
 - Styling frontend menggunakan **Tailwind CSS**, meneruskan stack frontend UTS.
-- **Deployment production wajib selesai sebelum pengumpulan.** Frontend di Vercel, backend di Render, dan database di Neon PostgreSQL. Sertakan link frontend, API, dan Swagger serta bukti alur utama berjalan di production.
+- Rilis production awal sudah berjalan dengan frontend dan backend di Vercel serta database Neon PostgreSQL. Backend memakai opsi cadangan Vercel karena layanan Free Render meminta kartu.
+
+## Link production
+
+| Layanan | Link | Status |
+| --- | --- | --- |
+| Frontend | [Gamer Wallet TZY](https://gamer-wallet-tzy.vercel.app/) | Home, Detail Game, dan Wishlist merespons HTTP 200. |
+| Wishlist | [Halaman Wishlist](https://gamer-wallet-tzy.vercel.app/wishlist) | Halaman dapat dibuka. CRUD dan Groq terverifikasi melalui API production dengan akun demo. Uji dari UI sesudah login menunggu UI akun. |
+| Backend | [Health check](https://project-uqkk5.vercel.app/api/v1/health) | HTTP 200. API versi 1 tersedia melalui `/api/v1`. |
+| Dokumentasi API | [Swagger](https://project-uqkk5.vercel.app/docs) · [OpenAPI JSON](https://project-uqkk5.vercel.app/docs-json) | HTTP 200. Cakupan saat ini adalah Wishlist. |
+| Database | Neon PostgreSQL, region Singapura | Lima migrasi Prisma sudah diterapkan. |
 
 ## Tujuan dan ruang lingkup
 
@@ -21,16 +31,16 @@ Spesifikasi membagi nilai menjadi **20% kelompok** (Git, laporan, integrasi) dan
 
 | Aspek | Kondisi di repo saat audit | Yang diperlukan untuk pengumpulan |
 | --- | --- | --- |
-| Git kelompok dan individu | Riwayat commit dan pull request tersedia. Wishlist dan integrasi Detail Game sudah masuk lewat PR #8. | Lanjutkan PR per modul dan petakan commit/PR ke kontribusi individu di laporan. |
-| Frontend UTS | Semua route utama dan 404 sudah terdaftar. Cari Game dan Detail Game memakai CheapShark. Game Gratis memakai GamerPower lewat proxy. Wishlist dan nominal tabungan memakai `localStorage`. Home masih memakai deal mock, daftar giveaway statis, dan kurs tetap. Budget Planner masih memakai game mock. Form Kontak mensimulasikan pengiriman. | Pertahankan tampilan. Hubungkan Home ke data aktual, Budget ke Wishlist akun, Kontak ke backend, dan fitur simpan ke API terautentikasi. |
-| REST, backend, dan database | Ada proxy GamerPower di Vite dan fungsi serverless Vercel. Belum ada backend aplikasi, Prisma, migrasi, atau PostgreSQL. | Buat REST API NestJS, schema Prisma, migrasi Neon, serta satu resource CRUD milik masing-masing anggota. |
-| Validasi, sanitasi, error | Ada validasi UI dan beberapa loading/error state. Belum ada DTO, validasi server, dan format error backend bersama. | Terapkan validasi DTO global, sanitasi sesuai field, dan penanganan HTTP error. Lengkapi loading, empty, error, dan retry pada alur baru. |
-| Autentikasi, otorisasi, dan keamanan | Belum ada akun, JWT, atau pemeriksaan kepemilikan data. | Register/login JWT, guard, pemeriksaan kepemilikan di server, peran admin untuk tiket, hashing password, rate limit, dan CORS allowlist. |
-| Testing dan hasil cek awal | Belum ada Jest/Vitest atau suite tes di repo. `npm run build` berhasil di checkout lokal. `npm run lint` melaporkan 6 masalah yang sudah ada di About, Footer, dan NotFound. | Tambah Jest untuk backend dan uji alur terintegrasi. Bersihkan lint yang ada sebelum pengumpulan. |
-| Dokumentasi API dan laporan | `API-SPEC.md` kosong, README masih template Vite, dan `RUBRIK-Penilaian.md` berisi checklist QA frontend. | Sediakan Swagger/OpenAPI yang sesuai implementasi, README setup/deploy, serta laporan kelompok dan bukti individu yang merujuk spesifikasi final. |
-| Optimasi | Pencarian sudah memakai debounce, kurs memiliki cache, dan proxy GamerPower memiliki header cache. | Ukur baseline dan hasil akhir. Tambahkan cache serta timeout untuk data publik, pagination dan indeks DB untuk daftar akun, dan optimasi frontend berdasarkan pengukuran. |
-| Deployment | Proxy production Vercel ada di kode. URL production dan status deploy belum terverifikasi dalam audit repo ini. | Deploy frontend di Vercel, backend di Render, database di Neon, lalu verifikasi alur dari domain production. |
-| LLM | Belum ada provider, endpoint, atau alur UI LLM. | Satu integrasi provider di backend dan satu fitur LLM yang dipakai dari UI untuk setiap anggota. |
+| Git kelompok dan individu | Riwayat PR dan merge tersedia, termasuk PR #18 untuk verifikasi rilis Wishlist. | Lengkapi referensi commit dan PR tiap anggota di laporan akhir. |
+| Frontend UTS | Cari Game dan Detail Game memakai CheapShark. Preset, Wishlist akun, dan UI tiket sudah tersedia. Game Gratis memakai GamerPower melalui proxy. | Selesaikan UI akun/profil, feed Home, Budget Planner berbasis Wishlist, bookmark Game Gratis, dan alur LLM yang masih terbuka. |
+| REST, backend, dan database | NestJS, Prisma, dan Neon berjalan. Resource `WishlistItem`, `SearchPreset`, `BudgetPlan`, dan `ContactTicket` sudah ada. | Tambahkan CRUD `PlayerProfile` dan `GiveawayBookmark`, lalu terapkan migrasinya. |
+| Validasi, sanitasi, dan error | Validasi DTO global dan penanganan exception sudah ada. Wishlist sudah diuji dengan sejumlah input dan keadaan sesi yang gagal. | Lengkapi tes input, status HTTP, dan state loading, kosong, atau gagal untuk alur yang tersisa. |
+| Autentikasi, otorisasi, dan keamanan | API register/login, JWT, guard, CORS, dan peran admin untuk tiket sudah masuk `main`. Pemisahan Wishlist dua akun teruji di production. | Hubungkan UI login dan uji kepemilikan resource serta peran admin pada modul masing-masing. |
+| Testing | Build frontend dan backend lulus pada `d6754cb`. Sebanyak 25 tes Jest lulus, termasuk tujuh tes Wishlist. Lint masih melaporkan empat error di `ContactTicketSection`, `Footer`, dan `NotFound`. | Lengkapi tes per modul dan skenario integrasi, lalu jalankan ulang build, lint, dan tes sebelum rilis akhir. |
+| Dokumentasi dan laporan | [Dokumentasi API](./API-SPEC.md), Swagger Wishlist, dan laporan bukti Rifky sudah tersedia. | Perluas cakupan Swagger, lengkapi README setup dan rilis, lalu gabungkan bukti setiap anggota dalam laporan kelompok. |
+| Optimasi | Pencarian memakai debounce, kurs memakai cache, dan proxy GamerPower mengirim header cache. Uji duplikasi Wishlist menunjukkan satu panggilan CheapShark untuk dua percobaan penambahan game yang sama. | Lampirkan pengukuran debounce dan cache katalog, kurs, serta feed dengan kondisi uji yang sama. |
+| Deployment | Rilis awal frontend, backend, dan database sudah aktif. Health check, Swagger, dan API Wishlist termasuk Groq sudah terverifikasi. | Verifikasi alur UI yang masih terbuka di production dan catat prosedur rilis ulang. |
+| LLM | Service Groq bersama tersedia. Wishlist teruji di production dan endpoint penjelasan Budget Plan sudah ada. Draf tiket masih memakai fallback template. | Hubungkan filter Cari Game, ringkasan Home, penjelasan Budget Planner di UI, rekomendasi Game Gratis, dan draf tiket ke alur Groq masing-masing. |
 
 ## Kriteria penerimaan produk
 
@@ -54,36 +64,37 @@ Tampilan mendukung HP dan laptop, fokus keyboard terlihat, dan field tetap punya
 - **REST:** gunakan `POST` untuk membuat (201), `GET` untuk membaca (200), `PATCH` untuk mengubah (200), dan `DELETE` untuk menghapus (204). Untuk kegagalan gunakan 400 input tidak valid, 401 sesi tidak valid, 403 akses admin ditolak, 404 resource tidak ditemukan atau bukan milik peminta, dan 409 untuk konflik seperti duplikasi. Gunakan 429 saat batas permintaan tercapai dan status 5xx yang sesuai untuk kegagalan upstream. Error memakai format bersama `{ code, message, details? }`.
 - **Validasi dan otorisasi:** DTO memvalidasi tipe, batas panjang, angka, enum, dan query. Terapkan allowlist field, rapikan input teks, tolak properti asing, dan render konten sebagai teks. Hash password, tetapkan masa berlaku JWT, dan verifikasi JWT lewat guard untuk endpoint pribadi. Ambil identitas dari token, bukan body permintaan. Role admin hanya ditetapkan lewat prosedur backend. Gunakan query Prisma berbasis pemilik dan jangan log token, password, atau input kontak.
 - **LLM:** mulai dengan Groq melalui satu service backend yang dipakai semua modul, dengan model yang dapat disetel lewat environment. Tiap fitur punya input dan format keluaran terdefinisi, tombol pemicu di UI, penanganan timeout/error, serta validasi keluaran. Batasi jumlah data dan permintaan per akun. Kirim hanya data yang diperlukan, tanpa email, password, token, catatan pribadi, atau isi tiket. Angka, harga, rekomendasi yang merujuk ID, dan tautan tetap bersumber dari data aplikasi. Aksi simpan, kirim, dan ubah data tetap memerlukan tindakan pengguna. CRUD tetap berfungsi saat provider LLM gagal.
-- **Deployment:** Vercel untuk frontend dan rewrite SPA, Render Web Service untuk backend, Neon untuk PostgreSQL. Simpan `DATABASE_URL`, `JWT_SECRET`, dan `GROQ_API_KEY` di Render. Tambahkan `.env.example` tanpa nilai rahasia dan pastikan file `.env` nyata diabaikan Git. Batasi CORS ke origin frontend yang disetujui dan jalankan migrasi Prisma saat rilis sebelum aplikasi menerima traffic.
+- **Deployment:** rilis berjalan di Vercel Drop untuk frontend dan backend, dengan Neon untuk PostgreSQL. Frontend memakai rewrite SPA dan meneruskan `/api/v1` ke backend dari domain yang sama. Simpan `DATABASE_URL`, `JWT_SECRET`, dan `GROQ_API_KEY` di environment backend. Jalankan migrasi Prisma sebelum merilis perubahan schema. Deployment dari Vercel Drop perlu diperbarui lewat rilis terpisah setelah perubahan kode di-push.
 
-## Pembagian tugas untuk pengumpulan akhir
+## Pembagian tugas dan status per anggota
 
-Setiap anggota memiliki satu alur CRUD lengkap yang digunakan dari frontend, satu fitur LLM yang bisa didemokan, dan tanggung jawab kelompok. Penugasan melanjutkan kepemilikan fitur saat UTS.
+Setiap anggota bertanggung jawab atas satu alur CRUD dari frontend, satu fitur LLM yang bisa didemokan, dan bagian dari bukti kelompok. Kolom selesai mencatat implementasi yang sudah masuk `main`. Verifikasi production dicantumkan pada modul yang sudah diuji.
 
-| Anggota | Backend dan CRUD Prisma | Frontend dan fitur LLM individu | Tanggung jawab kelompok dan bukti utama |
+| Anggota | Selesai | Masih tersisa | Tiket |
 | --- | --- | --- | --- |
-| **Rifky** | `WishlistItem` di `/wishlist-items`: tambah game, baca daftar/item, edit catatan, hapus. Validasi ID game, cegah duplikasi, dan batasi akses ke pemilik. | Migrasikan Wishlist dan tombol simpan di Detail/Cari Game. Buat bantuan prioritas pembelian dari harga yang tersedia, lewat `POST /wishlist-items/ai/priorities`. | Koordinasi dan review PR, susun demo integrasi, cek duplikasi dan akses lintas akun. |
-| **Affan** | `SearchPreset` di `/search-presets`: simpan, baca, ubah, hapus preset filter milik akun. Rawat adapter CheapShark untuk pencarian, daftar toko, dan detail. | Hubungkan CRUD preset ke Cari Game. Buat filter dari kalimat pengguna lewat `POST /search-presets/ai/filters` dengan validasi rentang harga dan toko yang tersedia. | Ukur dampak debounce dan cache katalog terhadap jumlah request. Uji filter invalid serta kegagalan CheapShark. |
-| **Raken** | `PlayerProfile` di `/profiles`: buat, baca, ubah, hapus profil game milik akun. Bangun kerangka NestJS, JWT, guard, dan konfigurasi CORS. | Buat Register, Login, pengaturan profil, dan Home dengan data API. Buat ringkasan deal/giveaway dari data Home lewat `POST /profiles/ai/home-summary`. | Deploy Render dan Vercel, atur environment serta rewrite SPA, dan dokumentasikan verifikasi login serta route production. |
-| **Ibnu** | `BudgetPlan` di `/budget-plans`: buat, baca, ubah, hapus rencana milik akun. Hitung estimasi dari Wishlist dan kurs yang konsisten. | Sambungkan Budget Planner ke Wishlist akun dan rencana tersimpan. Buat penjelasan hasil simulasi lewat `POST /budget-plans/ai/explain` dari angka hitung server. | Siapkan Neon dan migrasi Prisma bersama Raken. Uji pembulatan, wishlist kosong, nominal invalid, dan ukur cache kurs. |
-| **Fattan** | `GiveawayBookmark` di `/giveaway-bookmarks`: simpan, baca, ubah status (misalnya diincar/diklaim), hapus. Pindahkan akses GamerPower ke backend. | Hubungkan bookmark ke Game Gratis. Buat rekomendasi giveaway lewat `POST /giveaway-bookmarks/ai/picks`, hanya dari item yang masih aktif dan sesuai platform. | Siapkan service LLM bersama dan konfigurasi provider di Render bersama Raken. Uji kegagalan GamerPower/LLM, dan ukur cache feed. |
-| **Rosa** | `ContactTicket` di `/contact-tickets`: buat dan baca tiket, ubah atau hapus tiket milik sendiri sebelum diproses. Tambah akses admin untuk tinjau dan ubah status. | Hubungkan Kontak ke tiket tersimpan dan tampilkan status. Buat asisten draf lewat `POST /contact-tickets/ai/draft` dari pilihan kategori dan masalah tanpa mengirim isi pesan pribadi. | Rawat Swagger/OpenAPI, README, dan laporan. Pimpin QA responsif dan aksesibilitas, perbaiki lint awal, serta uji status tiket dan batas akses admin. |
+| **Rifky** | Detail Game dan tombol simpan dari Cari Game/Detail Game, migrasi Wishlist lokal, CRUD `/wishlist-items`, catatan, serta rekomendasi Groq di `/wishlist-items/ai/priorities`. Swagger dan tes Wishlist masuk lewat PR #18. API Wishlist dan Groq teruji di production. | Koordinasikan dan dokumentasikan demo production dari login, Cari Game, Detail Game, Wishlist hingga Budget Planner bersama Raken dan Ibnu. | [#21](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/21) |
+| **Affan** | Cari Game melalui CheapShark, filter judul/harga/toko, debounce, CRUD `/search-presets`, dan panel preset lewat PR #16. | Hubungkan kalimat pencarian ke filter yang bisa disunting lewat `/search-presets/ai/filters`. Uji input dan kegagalan provider, ukur debounce/cache katalog, dan verifikasi dari UI production. | [#22](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/22) |
+| **Raken** | Fondasi NestJS, API register/login dan pemeriksaan sesi, JWT, guard, serta CORS. Infrastruktur rilis tim sudah aktif di Vercel dan Neon. | Buat UI Register/Login/Logout dan profil (`/profiles`), ganti data mock Home dengan feed aktual, dan sambungkan ringkasan Groq (`/profiles/ai/home-summary`). Catat rilis dan verifikasi alur akun serta Home di production. | [#19](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/19) |
+| **Ibnu** | CRUD `/budget-plans`, perhitungan estimasi, dan endpoint Groq `/budget-plans/ai/explain` masuk lewat PR #17. Integrasi Budget Plan dan Wishlist sudah diuji lewat API lokal. | Ganti `mockGames` di UI dengan Wishlist akun. Hubungkan rencana tersimpan dan penjelasan Groq. Uji pembulatan, Wishlist kosong, nominal invalid, akses lintas akun, cache kurs, dan demo production. | [#20](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/20) |
+| **Fattan** | Daftar dan filter giveaway Game Gratis, proxy GamerPower, serta service Groq bersama tersedia. | Tambahkan CRUD `/giveaway-bookmarks` dan UI bookmark, pindahkan feed ke backend dengan cache dan timeout, serta hubungkan rekomendasi giveaway aktif (`/giveaway-bookmarks/ai/picks`). Uji dan ukur cache serta kegagalan provider. | [#23](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/23) |
+| **Rosa** | Halaman Kontak/Tentang dan CRUD `/contact-tickets` dengan akses pemilik dan admin. UI tiket memiliki fitur draf dengan fallback template. | Hubungkan `/contact-tickets/ai/draft` ke Groq melalui `LlmService.generate` dan verifikasi akses serta status tiket. Koordinasikan perluasan Swagger, selesaikan lint, QA HP/laptop dan aksesibilitas, serta gabungkan laporan kelompok. | [#24](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/24) |
 
-Path di tabel relatif terhadap `/api/v1`. Setiap pemilik modul mendokumentasikan endpoint-nya di Swagger dan menjalankan tes modulnya pada alamat production. Anggota yang memegang deployment bersama mencatat konfigurasi infrastrukturnya di README.
+Path API di tabel relatif terhadap `/api/v1`. Setiap pemilik modul mendokumentasikan endpoint-nya di Swagger, menguji modulnya di production, dan melampirkan bukti untuk laporan. Raken mencatat konfigurasi deployment bersama di README. Rosa menggabungkan hasil QA dan laporan kelompok.
 
 ### Status tugas Rifky
 
-- **Sudah masuk `main`.** CRUD Wishlist dan migrasi dari penyimpanan lokal (`38b6d74`, `da30fbf`), tombol simpan dari Cari Game dan Detail Game, serta prioritas pembelian dengan Groq (`fc415df`).
-- **Terverifikasi di perubahan lokal.** Swagger Wishlist di `/docs` dan tujuh tes Jest untuk Wishlist. Uji dua akun pada database sementara memverifikasi CRUD, input salah (400), tanpa sesi (401), akses ke item akun lain (404), dan duplikasi (409). Dalam pengujian, penambahan duplikat tidak memicu panggilan CheapShark tambahan, dan hanya 10 dari 11 game milik akun dikirim ke Groq tiruan.
-- **Demo integrasi.** Groq langsung mengembalikan saran dengan HTTP 200 dari akun demo lokal. API Budget Planner berhasil menghitung estimasi dari Wishlist akun. Hubungan halaman Budget Planner ke API dan halaman login masih bergantung pada pekerjaan Ibnu dan Raken. Langkah demo dan pemeriksaan status HTTP ada di [dokumentasi API](./API-SPEC.md).
-- **Masih diperlukan untuk pengumpulan.** Review perubahan lokal melalui PR, koordinasikan penyelesaian integrasi dengan pemilik modul, uji Wishlist dan Groq pada alamat production setelah rilis, lalu kumpulkan link PR, screenshot demo, dan bukti HTTP untuk laporan.
+- **Sudah masuk `main`.** Integrasi Wishlist dan Detail Game [PR #8](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/8), CRUD Wishlist serta migrasi data lokal [PR #10](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/10), prioritas pembelian dengan Groq [PR #13](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/13), dan Swagger serta tujuh tes khusus Wishlist [PR #18](https://github.com/RifkyALB168/Gamer-Wallet-TZY/pull/18).
+- **Verifikasi lokal di `d6754cb`.** Build frontend dan backend lulus, dengan 25 tes Jest lulus. Uji dua akun pada database sementara memverifikasi CRUD, input salah (400), tanpa sesi (401), akses ke item akun lain (404), dan duplikasi (409). Penambahan duplikat tidak memicu panggilan CheapShark tambahan, dan 10 dari 11 game milik akun dikirim ke Groq tiruan.
+- **Demo integrasi lokal.** Portal 2 ditemukan dari Cari Game, disimpan lewat Detail Game, dan catatannya tetap tampil setelah Wishlist dimuat ulang. Tombol **Minta saran** menerima HTTP 200 dari API Wishlist yang memakai Groq langsung. Integrasi sampai Budget Planner sudah teruji di API. Langkah demo dan pemeriksaan status HTTP ada di [dokumentasi API](./API-SPEC.md).
+- **Verifikasi production.** Uji langsung melalui API dari domain frontend mengonfirmasi login, CRUD Wishlist, duplikasi (409), pemisahan data dua akun (404), dan saran Groq untuk Portal 2 (200). Bukti tersedia di laporan kontribusi Rifky.
+- **Masih diperlukan untuk demo lengkap.** [Tiket Rifky #21](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/21) bergantung pada [UI akun #19](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/19) dan [integrasi Budget Planner #20](https://github.com/RifkyALB168/Gamer-Wallet-TZY/issues/20).
 
 ## Milestone dan dependensi
 
-1. **Fondasi bersama.** Raken menyiapkan NestJS, registrasi/login, guard, format error, dan CORS. Ibnu dan Raken menyiapkan schema awal, Neon, dan migrasi. Fattan menyiapkan kontrak service LLM, Rosa menyiapkan struktur OpenAPI serta laporan, dan Rifky mengoordinasi kesepakatan kontrak sebelum modul bergantung satu sama lain.
-2. **Fitur per anggota.** Tiap pemilik mengerjakan schema & migrasi, REST CRUD, validasi, otorisasi, UI, dan satu fitur LLM. Kerjakan tes dengan mock untuk provider eksternal. Review dan gabungkan migrasi secara berurutan untuk mengurangi konflik di schema bersama.
-3. **Integrasi.** Rangkai Cari Game → Detail Game → Wishlist → Budget Planner. Uji alur kedua akun dengan data terpisah, muat ulang halaman, serta kegagalan provider. Jalankan build, lint, dan tes. Ukur optimasi sebelum dan sesudah dengan kondisi yang sama.
-4. **Rilis dan pengumpulan paling lambat 20 Desember 2026.** Jalankan migrasi production, deploy Render dan Vercel, lalu verifikasi Swagger, health check, login, CRUD, dan LLM dari UI production. Lengkapi README dan laporan dengan hasil yang benar-benar diuji.
+1. **Fondasi dan rilis awal selesai.** NestJS, JWT, Prisma/Neon, service Groq, dan deployment Vercel sudah tersedia. Health check, Swagger Wishlist, dan API Wishlist sudah diuji di production.
+2. **Penyelesaian fitur masih berjalan.** Kerjakan tiket tiap anggota dan gabungkan migrasi baru secara berurutan. Gunakan mock untuk tes kegagalan provider.
+3. **Integrasi UI menunggu akun dan Budget Planner.** Rilis UI login dan sambungan Budget Planner ke Wishlist untuk mendemokan alur lengkap. Uji pemisahan dua akun dan persistensi data setelah halaman dimuat ulang.
+4. **Verifikasi rilis dan bukti pengumpulan masih tersisa.** Jalankan ulang build, lint, dan tes. Terapkan migrasi dan rilis ulang bila diperlukan, verifikasi alur dari domain production, lalu lengkapi README dan laporan dengan hasil uji dan pengukuran.
 
 ## Bukti yang harus dikumpulkan
 
