@@ -8,7 +8,7 @@
 
 API tersedia di `http://localhost:3000/api/v1` dengan port default. Gunakan database pengembangan yang kosong untuk migrasi pertama.
 
-Swagger untuk Wishlist dan Game Gratis tersedia di `http://localhost:3000/docs` dan skema OpenAPI tersedia di `http://localhost:3000/docs-json`. Ambil access token dari register atau login, lalu tempel token di tombol **Authorize**.
+Swagger untuk Auth, Health, Profiles, Wishlist, dan Game Gratis tersedia di `http://localhost:3000/docs` dan skema OpenAPI tersedia di `http://localhost:3000/docs-json`. Ambil access token dari register atau login, lalu tempel token di tombol **Authorize**.
 
 > Migrasi `20261212000000_auth_user_credentials` menghapus akun lama yang dibuat tanpa email/password (beserta wishlist-nya) karena akun tersebut tidak bisa login.
 
@@ -85,6 +85,7 @@ Satu akun memiliki paling banyak satu profil, jadi resource diakses lewat `/prof
 | `GET /profiles/me` | | 200 dan profil |
 | `PATCH /profiles/me` | field yang ingin diubah, misalnya `{"maxPriceIdr":null}` | 200 dan profil setelah diubah |
 | `DELETE /profiles/me` | | 204 |
+| `POST /profiles/ai/home-summary` | | 200 dan ringkasan AI untuk deal & giveaway aktif Home |
 
 Profil berbentuk `{ id, displayName, preferredPlatforms, maxPriceIdr, createdAt, updatedAt }`, tanpa `userId` atau email.
 
@@ -93,6 +94,8 @@ Profil berbentuk `{ id, displayName, preferredPlatforms, maxPriceIdr, createdAt,
 - `maxPriceIdr`: opsional, bilangan bulat rupiah 1.000-50.000.000. Kirim `null` untuk menghapus batas.
 
 Profil kedua untuk akun yang sama menghasilkan 409. Profil yang belum dibuat menghasilkan 404, sehingga akun lain juga hanya melihat 404 untuk profil miliknya sendiri. Field asing seperti `userId` ditolak dengan 400. Menghapus akun ikut menghapus profilnya.
+
+**Ringkasan Home (AI).** `POST /profiles/ai/home-summary` mengambil maksimal 6 deal teratas CheapShark (dengan cache memori 10 menit dan fallback stale 1 jam) serta maksimal 6 giveaway aktif GamerPower, lalu meringkasnya lewat Groq. Jika akun memiliki profil, hanya `preferredPlatforms` dan `maxPriceIdr` yang ikut dikirim (tanpa email, nama, atau `userId`). Jika salah satu feed gagal, feed yang tersedia tetap diringkas; jika keduanya gagal, respons menjadi 502. Judul, harga, dan tautan sorotan selalu diambil dari data server, dan ID di luar kandidat ditolak dengan 502.
 
 ## Wishlist
 
