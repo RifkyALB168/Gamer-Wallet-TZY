@@ -73,6 +73,25 @@ Gunakan `USER` untuk mencabut role admin.
 - CORS hanya mengizinkan origin di `CORS_ORIGINS`, method `GET/POST/PATCH/DELETE`, dan header `Authorization`, `Content-Type`, `Accept`. Token dikirim lewat header, bukan cookie.
 - `GET /health` mengembalikan `{ "status": "ok" }` jika database dapat dihubungi, atau 503 tanpa detail internal. Gunakan path `/api/v1/health` sebagai health check di Render.
 
+## Profil pemain
+
+Satu akun memiliki paling banyak satu profil, jadi resource diakses lewat `/profiles/me` dan identitas selalu diambil dari token. Semua endpoint memerlukan `Authorization: Bearer <access-token>`.
+
+| Method dan path | Body | Respons berhasil |
+| --- | --- | --- |
+| `POST /profiles` | `{"displayName":"Raken","preferredPlatforms":["steam","gog"],"maxPriceIdr":250000}` | 201 dan profil |
+| `GET /profiles/me` | | 200 dan profil |
+| `PATCH /profiles/me` | field yang ingin diubah, misalnya `{"maxPriceIdr":null}` | 200 dan profil setelah diubah |
+| `DELETE /profiles/me` | | 204 |
+
+Profil berbentuk `{ id, displayName, preferredPlatforms, maxPriceIdr, createdAt, updatedAt }`, tanpa `userId` atau email.
+
+- `displayName`: 2-40 karakter. Spasi dirapikan, sedangkan karakter kontrol, `<`, dan `>` ditolak.
+- `preferredPlatforms`: opsional, tanpa duplikat, dari `pc`, `steam`, `epic-games-store`, `gog`, `ubisoft`, `origin`, `battlenet`, `itchio` (slug GamerPower). Huruf besar diubah menjadi kecil.
+- `maxPriceIdr`: opsional, bilangan bulat rupiah 1.000-50.000.000. Kirim `null` untuk menghapus batas.
+
+Profil kedua untuk akun yang sama menghasilkan 409. Profil yang belum dibuat menghasilkan 404, sehingga akun lain juga hanya melihat 404 untuk profil miliknya sendiri. Field asing seperti `userId` ditolak dengan 400. Menghapus akun ikut menghapus profilnya.
+
 ## Wishlist
 
 Setiap request memakai `Authorization: Bearer <access-token>`. Token diterbitkan oleh `POST /auth/register` dan `POST /auth/login`. Konfigurasi bersama memakai HS256, issuer `gamer-wallet-tzy-api`, audience `gamer-wallet-tzy-web`, dan masa berlaku `JWT_TTL_SECONDS` (default 15 menit). Guard memeriksa token, UUID akun pada `sub`, dan keberadaan akun pada setiap request.
@@ -141,4 +160,4 @@ const result = await this.llm.generate({
 
 ## Tes
 
-Jalankan `npm test`. Tes memakai respons tiruan, jadi tidak memerlukan `GROQ_API_KEY`.
+Jalankan `npm test`. Tes memakai respons tiruan, jadi tidak memerlukan `GROQ_API_KEY` maupun database. Cakupan saat ini: service LLM, guard JWT dan admin, serta validasi DTO dan service profil (CRUD, 404, 409, field asing).

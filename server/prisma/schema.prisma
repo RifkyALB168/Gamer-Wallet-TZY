@@ -21,6 +21,21 @@ model User {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   wishlistItems WishlistItem[]
+  profile       PlayerProfile?
+}
+
+/// Profil game milik satu akun. Tidak berisi data pribadi selain nama tampilan.
+model PlayerProfile {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @db.Uuid
+  displayName        String   @db.VarChar(40)
+  /// Slug platform GamerPower, misalnya "steam" atau "epic-games-store".
+  preferredPlatforms String[] @default([]) @db.VarChar(32)
+  /// Batas harga game yang dicari, dalam rupiah bulat.
+  maxPriceIdr        Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model WishlistItem {
