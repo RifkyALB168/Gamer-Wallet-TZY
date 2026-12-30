@@ -1,11 +1,14 @@
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { AuthModule } from "./auth/auth.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { parseCorsOrigins } from "./common/cors";
 import { validationExceptionFactory } from "./common/validation-exception.factory";
 import { GiveawayBookmarksModule } from "./giveaway-bookmarks/giveaway-bookmarks.module";
 import { GiveawayPicksModule } from "./giveaway-bookmarks/giveaway-picks.module";
 import { GiveawaysModule } from "./giveaways/giveaways.module";
+import { HealthModule } from "./health/health.module";
+import { ProfilesModule } from "./profiles/profiles.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 
 export function configureApp(app: INestApplication) {
@@ -34,7 +37,15 @@ export function configureApp(app: INestApplication) {
     .build();
   SwaggerModule.setup("docs", app, () =>
     SwaggerModule.createDocument(app, swagger, {
-      include: [WishlistModule, GiveawaysModule, GiveawayBookmarksModule, GiveawayPicksModule],
+      include: [
+        AuthModule,
+        HealthModule,
+        ProfilesModule,
+        WishlistModule,
+        GiveawaysModule,
+        GiveawayBookmarksModule,
+        GiveawayPicksModule,
+      ],
     }),
   );
 }
