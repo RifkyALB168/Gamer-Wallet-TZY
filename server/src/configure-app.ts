@@ -1,7 +1,12 @@
 import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { parseCorsOrigins } from "./common/cors";
 import { validationExceptionFactory } from "./common/validation-exception.factory";
+import { GiveawayBookmarksModule } from "./giveaway-bookmarks/giveaway-bookmarks.module";
+import { GiveawayPicksModule } from "./giveaway-bookmarks/giveaway-picks.module";
+import { GiveawaysModule } from "./giveaways/giveaways.module";
+import { WishlistModule } from "./wishlist/wishlist.module";
 
 export function configureApp(app: INestApplication) {
   app.setGlobalPrefix("api/v1");
@@ -21,4 +26,15 @@ export function configureApp(app: INestApplication) {
     credentials: false,
     maxAge: 600,
   });
+
+  const swagger = new DocumentBuilder()
+    .setTitle("Gamer Wallet TZY API")
+    .setVersion("1")
+    .addBearerAuth()
+    .build();
+  SwaggerModule.setup("docs", app, () =>
+    SwaggerModule.createDocument(app, swagger, {
+      include: [WishlistModule, GiveawaysModule, GiveawayBookmarksModule, GiveawayPicksModule],
+    }),
+  );
 }

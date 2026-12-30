@@ -10,6 +10,7 @@ const kosong = {
   error: null,
   actionError: null,
   importResult: null,
+  priority: null,
 };
 const listeners = new Set();
 let snapshot = kosong;
@@ -69,7 +70,7 @@ function subscribe(listener) {
 
 function refresh() {
   if (!session || snapshot.busy || snapshot.status === "loading") return;
-  publish({ status: "loading", error: null, actionError: null });
+  publish({ status: "loading", error: null, actionError: null, priority: null });
   return load(session);
 }
 
@@ -77,13 +78,16 @@ async function runAction(action, busy = "save") {
   const current = session;
   if (!current || snapshot.status !== "ready" || snapshot.busy) return false;
 
-  publish({ busy, actionError: null, importResult: null });
+  publish({ busy, actionError: null, importResult: null, priority: null });
   try {
     await action(current);
     return current === session;
   } catch (error) {
     if (current === session) {
-      publish({ actionError: pesanError(error, "Perubahan wishlist gagal disimpan. Coba lagi.") });
+      const fallback = busy === "priority"
+        ? "Saran pembelian gagal dimuat. Coba lagi."
+        : "Perubahan wishlist gagal disimpan. Coba lagi.";
+      publish({ actionError: pesanError(error, fallback) });
     }
     return false;
   } finally {
@@ -134,6 +138,13 @@ function ubahCatatan(id, note) {
   });
 }
 
+function mintaPrioritas() {
+  return runAction(async (current) => {
+    const priority = await request(current, "/ai/priorities", { method: "POST" });
+    if (current === session) publish({ priority });
+  }, "priority");
+}
+
 function imporWishlist(ids) {
   return runAction(async (current) => {
     const result = { imported: 0, skipped: 0, failed: 0 };
@@ -175,6 +186,7 @@ export function useWishlist() {
     toggle,
     hapus,
     ubahCatatan,
+    mintaPrioritas,
     imporWishlist,
     refresh,
   };

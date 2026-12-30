@@ -12,6 +12,17 @@ enum Role {
   USER
   ADMIN
 }
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum GiveawayBookmarkStatus {
+  SAVED
+  CLAIMED
+  SKIPPED
+}
 
 model User {
   id            String         @id @default(uuid()) @db.Uuid
@@ -20,8 +31,12 @@ model User {
   role          Role           @default(USER)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
-  wishlistItems WishlistItem[]
-  profile       PlayerProfile?
+  wishlistItems     WishlistItem[]
+  profile           PlayerProfile?
+  budgetPlans       BudgetPlan[]
+  searchPresets     SearchPreset[]
+  contactTickets    ContactTicket[]
+  giveawayBookmarks GiveawayBookmark[]
 }
 
 /// Profil game milik satu akun. Tidak berisi data pribadi selain nama tampilan.
@@ -51,5 +66,72 @@ model WishlistItem {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, gameId])
+  @@index([userId, createdAt, id])
+}
+
+model BudgetPlan {
+  id         String   @id @default(uuid())
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String?
+  monthlyIdr Int
+  totalIdr   Int
+  months     Int
+  rateUsdIdr Float
+  rateDate   DateTime @db.Date
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Dipakai untuk daftar plan milik satu user yang diurutkan dari yang
+  // paling baru.
+  @@index([userId, createdAt])
+}
+
+model SearchPreset {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  name      String   @db.VarChar(50)
+  title     String?  @db.VarChar(100)
+  minPrice  Int?
+  maxPrice  Int?
+  storeIds  String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt, id])
+}
+
+model ContactTicket {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  category  String       @db.VarChar(50)
+  subject   String       @db.VarChar(120)
+  message   String       @db.VarChar(1000)
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model GiveawayBookmark {
+  id           String                 @id @default(uuid()) @db.Uuid
+  userId       String                 @db.Uuid
+  giveawayId   Int
+  title        String                 @db.VarChar(255)
+  type         String                 @db.VarChar(50)
+  platforms    String                 @db.VarChar(255)
+  worthUsd     Decimal?               @db.Decimal(10, 2)
+  thumbnailUrl String?
+  giveawayUrl  String
+  endDate      DateTime?
+  status       GiveawayBookmarkStatus @default(SAVED)
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, giveawayId])
   @@index([userId, createdAt, id])
 }

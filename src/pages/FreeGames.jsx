@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { getGiveaways } from "../services/gamerpower";
 import { useExchangeRate } from "../hooks/useExchangeRate";
-import { PriceIDR } from "../components/PriceIDR";
+import { useGiveawayBookmarks } from "../hooks/useGiveawayBookmarks";
+import { BookmarkPanel } from "../components/freegames/BookmarkPanel";
+import { GiveawayCard } from "../components/freegames/GiveawayCard";
+import { GiveawayPicks } from "../components/freegames/GiveawayPicks";
 
+// Nilai platform dan tipe harus sama dengan server/src/giveaways/giveaway-filter.ts.
 const PLATFORM_OPTIONS = [
   { value: "all", label: "Semua platform" },
   { value: "pc", label: "PC" },
@@ -12,8 +16,8 @@ const PLATFORM_OPTIONS = [
   { value: "playstation 4", label: "PlayStation 4" },
   { value: "playstation 5", label: "PlayStation 5" },
   { value: "xbox one", label: "Xbox One" },
-  { value: "xbox series x/s", label: "Xbox Series X/S" },
-  { value: "switch", label: "Nintendo Switch" },
+  { value: "xbox series x|s", label: "Xbox Series X/S" },
+  { value: "nintendo switch", label: "Nintendo Switch" },
   { value: "android", label: "Android" },
   { value: "ios", label: "iOS" },
   { value: "drm-free", label: "DRM-Free" },
@@ -23,90 +27,13 @@ const PLATFORM_OPTIONS = [
 const TYPE_OPTIONS = [
   { value: "all", label: "Semua tipe" },
   { value: "game", label: "Game" },
-  { value: "loot", label: "Loot" },
+  { value: "loot", label: "Loot / Lainnya" },
   { value: "dlc", label: "DLC" },
   { value: "beta", label: "Beta / Playtest" },
 ];
 
-function formatDate(value) {
-  if (!value || value === "N/A") return "Tidak disebutkan";
-  const date = new Date(String(value).replace(" ", "T") + (String(value).includes("Z") ? "" : "Z"));
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(date);
-}
-
-function parseUsd(worth) {
-  const angka = parseFloat(String(worth ?? "").replace(/[^0-9.]/g, ""));
-  return Number.isFinite(angka) && angka > 0 ? angka : null;
-}
-
-function GiveawayCard({ giveaway, rate }) {
-  const platformText = giveaway.platforms || "Platform tidak disebutkan";
-  const typeText = giveaway.type || "Giveaway";
-  const title = giveaway.title || "Giveaway tanpa judul";
-  const image = giveaway.thumbnail || giveaway.image;
-  const usd = parseUsd(giveaway.worth);
-
-  return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 transition hover:-translate-y-1 hover:border-emerald-400/60">
-      <div className="relative aspect-[16/9] overflow-hidden bg-slate-800">
-        {image ? (
-          <img
-            src={image}
-            alt={`Gambar ${title}`}
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-slate-400">
-            Gambar tidak tersedia
-          </div>
-        )}
-        <span className="absolute left-3 top-3 rounded-full border border-emerald-300/30 bg-slate-950/90 px-3 py-1 text-xs font-semibold text-emerald-300">
-          {typeText}
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col p-5">
-        <h2 className="line-clamp-2 text-lg font-bold leading-snug text-white">{title}</h2>
-        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-slate-400">
-          {giveaway.description || "Lihat halaman giveaway untuk informasi dan ketentuan klaim."}
-        </p>
-
-        <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-slate-500">Platform</dt>
-            <dd className="text-right text-slate-200">{platformText}</dd>
-          </div>
-          <div className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-slate-500">Harga</dt>
-            <dd className="text-right font-semibold text-emerald-300">
-              {usd ? <PriceIDR usd={usd} rate={rate} /> : "Gratis"}
-            </dd>
-          </div>
-          <div className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-slate-500">Berakhir</dt>
-            <dd className="text-right text-slate-200">{formatDate(giveaway.end_date)}</dd>
-          </div>
-        </dl>
-
-        <a
-          href={giveaway.open_giveaway_url || giveaway.gamerpower_url || "https://www.gamerpower.com"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300 focus:ring-offset-2 focus:ring-offset-slate-900"
-        >
-          Lihat Giveaway <span className="sr-only">(buka di tab baru)</span>
-        </a>
-      </div>
-    </article>
-  );
-}
+// Tipe dari GamerPower yang namanya berbeda dari pilihan filter.
+const TYPE_ALIASES = { loot: ["loot", "other"], beta: ["beta", "early access"] };
 
 function LoadingCards() {
   return (
@@ -134,6 +61,7 @@ export default function FreeGames() {
   const [errorMessage, setErrorMessage] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const { rate, date: rateDate } = useExchangeRate();
+  const bookmarks = useGiveawayBookmarks();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -147,7 +75,7 @@ export default function FreeGames() {
         setGiveaways(data);
         setStatus("success");
       } catch (error) {
-        if (error.name === "AbortError") return;
+        if (controller.signal.aborted) return;
         setErrorMessage(error.message || "Terjadi kesalahan saat memuat giveaway.");
         setStatus("error");
       }
@@ -159,15 +87,13 @@ export default function FreeGames() {
 
   const filteredGiveaways = useMemo(() => {
     return giveaways.filter((giveaway) => {
-      const platforms = String(giveaway.platforms || "").toLowerCase();
-      const giveawayType = String(giveaway.type || "").toLowerCase();
+      const platforms = giveaway.platforms.toLowerCase().split(",").map((name) => name.trim());
+      const giveawayType = giveaway.type.toLowerCase();
 
       const matchesPlatform =
         platform === "all" || platforms.includes(platform);
       const matchesType =
-        type === "all" ||
-        giveawayType === type ||
-        (type === "beta" && giveawayType.includes("early access"));
+        type === "all" || (TYPE_ALIASES[type] ?? [type]).includes(giveawayType);
 
       return matchesPlatform && matchesType;
     });
@@ -250,6 +176,18 @@ export default function FreeGames() {
           </div>
         </section>
 
+        <BookmarkPanel {...bookmarks} />
+
+        {bookmarks.token && (
+          <GiveawayPicks
+            key={`${bookmarks.token}:${platform}:${type}`}
+            token={bookmarks.token}
+            platform={platform}
+            type={type}
+            rate={rate}
+          />
+        )}
+
         {status === "loading" && <LoadingCards />}
 
         {status === "error" && (
@@ -257,7 +195,7 @@ export default function FreeGames() {
             <h2 className="text-lg font-bold text-white">Data giveaway gagal dimuat</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-rose-200/80">{errorMessage}</p>
             <p className="mx-auto mt-2 max-w-xl text-xs leading-5 text-slate-400">
-              Periksa koneksi internet Anda, lalu coba lagi. Jika masih gagal, proxy GamerPower mungkin belum aktif.
+              Periksa koneksi internet Anda, lalu coba lagi. Jika masih gagal, layanan GamerPower mungkin sedang terganggu.
             </p>
             <button
               type="button"
@@ -281,7 +219,16 @@ export default function FreeGames() {
         {status === "success" && filteredGiveaways.length > 0 && (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {filteredGiveaways.map((giveaway) => (
-              <GiveawayCard key={giveaway.id} giveaway={giveaway} rate={rate} />
+              <GiveawayCard
+                key={giveaway.id}
+                giveaway={giveaway}
+                rate={rate}
+                bookmark={bookmarks.items.find((item) => item.giveawayId === giveaway.id)}
+                canSave={bookmarks.status === "ready"}
+                busy={bookmarks.busyId !== null}
+                onSave={bookmarks.simpan}
+                onRemove={bookmarks.hapus}
+              />
             ))}
           </div>
         )}
