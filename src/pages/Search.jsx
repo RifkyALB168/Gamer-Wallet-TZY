@@ -14,6 +14,10 @@ import { useExchangeRate } from "../hooks/useExchangeRate";
 import { useWishlist } from "../hooks/useWishlist";
 import { useStores } from "../hooks/useStores";
 import { formatRupiah } from "../utils/formatRupiah";
+import AiFilterBox from "../components/search/AiFilterBox";
+import PresetPanel from "../components/search/PresetPanel";
+import { useSearchPresets } from "../hooks/useSearchPresets";
+
 import {
   keUsd,
   OPSI_URUTAN,
@@ -24,6 +28,7 @@ import {
 export function Search() {
   const navigate = useNavigate();
   const wishlist = useWishlist();
+  const presets = useSearchPresets();
 
   // Pilihan pengguna
   const [kataKunci, setKataKunci] = useState("");
@@ -69,6 +74,24 @@ export function Search() {
     setRentangId("semua");
     setTokoDipilih([]);
     setUrutanId("editor");
+  };
+
+  const simpanPreset = (name) =>
+    presets.create({
+      name,
+      title: kataKunci.trim() || null,
+      minPrice: rentang.min,
+      maxPrice: rentang.max,
+      storeIds: tokoDipilih,
+    });
+
+  const terapkanPreset = (preset) => {
+    setKataKunci(preset.title ?? "");
+    const cocok = RENTANG_HARGA.find(
+      (r) => r.min === preset.minPrice && r.max === preset.maxPrice,
+    );
+    setRentangId(cocok ? cocok.id : "semua");
+    setTokoDipilih(preset.storeIds ?? []);
   };
 
   return (
@@ -136,6 +159,21 @@ export function Search() {
               selected={tokoDipilih}
               onChange={setTokoDipilih}
             />
+            {presets.loggedIn && <AiFilterBox stores={tokoUtama} onApply={terapkanPreset} />}
+            {presets.loggedIn && (
+              <PresetPanel
+                presets={presets.presets}
+                status={presets.status}
+                error={presets.error}
+                actionError={presets.actionError}
+                busy={presets.busy}
+                onRetry={presets.retry}
+                onSave={simpanPreset}
+                onApply={terapkanPreset}
+                onRename={presets.rename}
+                onRemove={presets.remove}
+              />
+            )}
           </section>
 
           <section aria-label="Hasil pencarian" className="mt-8">
