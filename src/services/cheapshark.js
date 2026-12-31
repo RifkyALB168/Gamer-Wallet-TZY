@@ -16,9 +16,21 @@ async function ambilData(path, params = {}, signal) {
   // Batalkan permintaan yang lebih dari 10 detik
   const batasWaktu = AbortSignal.timeout(10000);
 
-  const response = await fetch(url, {
-    signal: signal ? AbortSignal.any([signal, batasWaktu]) : batasWaktu,
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      signal: signal ? AbortSignal.any([signal, batasWaktu]) : batasWaktu,
+    });
+  } catch (error) {
+    // Pembatalan karena filter berubah diteruskan apa adanya.
+    if (signal?.aborted) throw error;
+    throw new Error(
+      error.name === "TimeoutError"
+        ? "CheapShark terlalu lama merespons. Coba lagi sebentar."
+        : "Tidak bisa terhubung ke CheapShark. Periksa koneksi lalu coba lagi.",
+      { cause: error },
+    );
+  }
 
   if (!response.ok) {
     throw new Error(`CheapShark gagal merespons (status ${response.status})`);

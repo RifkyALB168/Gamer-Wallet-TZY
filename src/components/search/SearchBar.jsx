@@ -5,7 +5,7 @@
  */
 export function SearchBar({ value, onChange }) {
   return (
-    <div className="relative flex-1">
+    <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
       <label htmlFor="cari-game" className="sr-only">
         Cari judul game
       </label>

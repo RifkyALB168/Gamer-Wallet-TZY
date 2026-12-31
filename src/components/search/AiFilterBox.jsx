@@ -61,7 +61,7 @@ export function AiFilterBox({ stores, onApply }) {
           onChange={(e) => setKalimat(e.target.value)}
           maxLength={200}
           placeholder="Contoh: Hades di Steam di bawah 100 ribu"
-          className="min-w-0 flex-1 rounded-xl border border-stone-800 bg-stone-950 px-3 py-2 text-sm text-gray-100 placeholder:text-stone-500 focus:border-emerald-400 focus:outline-none"
+          className="min-w-0 flex-1 basis-full sm:basis-0 rounded-xl border border-stone-800 bg-stone-950 px-3 py-2 text-sm text-gray-100 placeholder:text-stone-500 focus:border-emerald-400 focus:outline-none"
         />
         <button
           type="submit"
