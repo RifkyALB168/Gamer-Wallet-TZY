@@ -4,10 +4,10 @@ Jalankan backend dari folder `server/` sesuai petunjuk [README backend](../../se
 
 ## Demo integrasi
 
-1. Buat dua akun demo lewat `POST /api/v1/auth/register`. Gunakan token akun pertama untuk masuk ke sesi frontend.
+1. Buat dua akun demo melalui [Register](https://gamer-wallet-tzy.vercel.app/register), lalu masuk melalui [Login](https://gamer-wallet-tzy.vercel.app/login).
 2. Buka **Cari Game** dan pilih satu game untuk masuk ke **Detail Game**. Bandingkan penawaran toko dan simpan game ke Wishlist.
 3. Buka **Wishlist**, cek harga dalam rupiah, ubah catatan, lalu muat ulang untuk memastikan perubahan tersimpan. Klik **Minta saran** dengan Groq aktif.
-4. Coba `POST /api/v1/budget-plans` dengan token akun pertama dan `{"monthlyIdr":100000}`. Cek bahwa `totalIdr` dihitung dari Wishlist akun itu. Demo dari halaman **Budget Planner** menunggu integrasi UI Ibnu. Halaman itu saat ini memakai data mock.
+4. Buka [Budget Planner](https://gamer-wallet-tzy.vercel.app/budget). Pastikan game dari Wishlist akun ikut dihitung. Simpan rencana, muat ulang, lalu buka penjelasan Groq pada rencana tersebut.
 5. Gunakan **Authorize** di Swagger untuk mencoba tambah game yang sama sebagai akun pertama (409). Ganti token ke akun kedua lalu coba baca, ubah, dan hapus ID item akun pertama (404). Lepas token dan cek bahwa daftar menghasilkan 401.
 6. Dari akun pertama, hapus item dan cek daftar. Simpan screenshot Wishlist, hasil **Minta saran**, dan status HTTP untuk laporan.
 
@@ -43,3 +43,11 @@ Selama 10 menit, seluruh permintaan `HIT` tidak memanggil GamerPower. Angka di p
 ## Hasil uji lokal
 
 Uji dengan dua akun pada database PostgreSQL sementara memverifikasi CRUD, 400, 401, 404 lintas akun, dan 409. Kegagalan GamerPower dan Groq disimulasikan: feed dan rekomendasi membalas 502, sedangkan daftar bookmark tetap dapat dibuka. Rekomendasi diuji dengan Groq tiruan. Verifikasi dengan Groq langsung dan production belum dilakukan.
+
+## Swagger Budget Planner dan Kontak
+
+[Swagger production](https://project-uqkk5.vercel.app/docs) mendokumentasikan autentikasi Bearer, format masukan, status HTTP, dan bentuk respons untuk kedua modul.
+
+- Budget Planner memakai `POST /api/v1/budget-plans` untuk menyimpan rencana dari Wishlist akun dan `POST /api/v1/budget-plans/ai/explain` untuk menjelaskan rencana yang tersimpan.
+- Kontak memakai `POST /api/v1/contact-tickets/ai/draft` untuk menyusun draf dari kategori dan ringkasan masalah. Respons `source` menunjukkan apakah draf berasal dari Groq (`llm`) atau template (`fallback`).
+- Pemilik tiket dapat mengubah dan menghapus tiket berstatus `OPEN`. Perubahan status melalui `PATCH /api/v1/contact-tickets/{id}/status` memerlukan peran `ADMIN`.

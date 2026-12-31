@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -21,8 +22,10 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
 import { ContactTicketService } from './service_contactticket';
 import {
+  ContactTicketResponse,
   CreateContactTicketDto,
   DraftTicketDto,
+  TicketDraftResponse,
   UpdateContactTicketDto,
   UpdateTicketStatusDto,
 } from './contact-ticket.dto';
@@ -40,7 +43,7 @@ export class ContactTicketController {
 
   @Post()
   @ApiOperation({ summary: 'Buat tiket bantuan baru untuk akun yang login' })
-  @ApiResponse({ status: 201, description: 'Tiket berhasil dibuat' })
+  @ApiResponse({ status: 201, type: ContactTicketResponse, description: 'Tiket berhasil dibuat' })
   @ApiResponse({ status: 400, description: 'Input tidak valid' })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
   create(@Req() req: any, @Body() dto: CreateContactTicketDto) {
@@ -49,7 +52,7 @@ export class ContactTicketController {
 
   @Get()
   @ApiOperation({ summary: 'Ambil daftar tiket milik sendiri (atau semua tiket untuk ADMIN)' })
-  @ApiResponse({ status: 200, description: 'Daftar tiket berhasil diambil' })
+  @ApiResponse({ status: 200, type: ContactTicketResponse, isArray: true })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
   findAll(@Req() req: any) {
     return this.service.findAll(this.getUser(req));
@@ -57,15 +60,15 @@ export class ContactTicketController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Ubah tiket milik sendiri yang masih berstatus OPEN' })
-  @ApiParam({ name: 'id', description: 'ID tiket' })
-  @ApiResponse({ status: 200, description: 'Tiket berhasil diperbarui' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: ContactTicketResponse, description: 'Tiket berhasil diperbarui' })
   @ApiResponse({ status: 400, description: 'Input tidak valid' })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
   @ApiResponse({ status: 403, description: 'Tiket sudah diproses dan tidak bisa diubah' })
   @ApiResponse({ status: 404, description: 'Tiket tidak ditemukan atau bukan milik pengguna' })
   updateOwn(
     @Req() req: any,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: UpdateContactTicketDto,
   ) {
     return this.service.updateOwn(this.getUser(req).id, id, dto);
@@ -74,31 +77,32 @@ export class ContactTicketController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Hapus tiket milik sendiri yang masih berstatus OPEN' })
-  @ApiParam({ name: 'id', description: 'ID tiket' })
+  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 204, description: 'Tiket berhasil dihapus' })
+  @ApiResponse({ status: 400, description: 'ID tiket tidak valid' })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
   @ApiResponse({ status: 403, description: 'Tiket sudah diproses dan tidak bisa dihapus' })
   @ApiResponse({ status: 404, description: 'Tiket tidak ditemukan atau bukan milik pengguna' })
-  removeOwn(@Req() req: any, @Param('id') id: string) {
+  removeOwn(@Req() req: any, @Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     return this.service.removeOwn(this.getUser(req).id, id);
   }
 
   @UseGuards(AdminGuard)
   @Patch(':id/status')
   @ApiOperation({ summary: 'Ubah status tiket (khusus ADMIN)' })
-  @ApiParam({ name: 'id', description: 'ID tiket' })
-  @ApiResponse({ status: 200, description: 'Status tiket berhasil diperbarui' })
-  @ApiResponse({ status: 400, description: 'Status tidak valid' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: ContactTicketResponse, description: 'Status tiket berhasil diperbarui' })
+  @ApiResponse({ status: 400, description: 'ID atau status tidak valid' })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
   @ApiResponse({ status: 403, description: 'Akses admin ditolak' })
   @ApiResponse({ status: 404, description: 'Tiket tidak ditemukan' })
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateTicketStatusDto) {
+  updateStatus(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @Body() dto: UpdateTicketStatusDto) {
     return this.service.updateStatus(id, dto.status);
   }
 
   @Post('ai/draft')
   @ApiOperation({ summary: 'Buat draf subjek & pesan tiket lewat LLM (fallback template)' })
-  @ApiResponse({ status: 201, description: 'Draf tiket berhasil dibuat' })
+  @ApiResponse({ status: 201, type: TicketDraftResponse, description: 'Draf tiket berhasil dibuat' })
   @ApiResponse({ status: 400, description: 'Input tidak valid' })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
   generateDraft(@Req() req: any, @Body() dto: DraftTicketDto) {

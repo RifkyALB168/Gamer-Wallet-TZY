@@ -1,9 +1,11 @@
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AuthModule } from "./auth/auth.module";
+import { BudgetPlansModule } from "./budget-plans/budget-plans.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { parseCorsOrigins } from "./common/cors";
 import { validationExceptionFactory } from "./common/validation-exception.factory";
+import { ContactTicketModule } from "./contact-ticket/contact-ticket.module";
 import { GiveawayBookmarksModule } from "./giveaway-bookmarks/giveaway-bookmarks.module";
 import { GiveawayPicksModule } from "./giveaway-bookmarks/giveaway-picks.module";
 import { GiveawaysModule } from "./giveaways/giveaways.module";
@@ -47,6 +49,8 @@ export function configureApp(app: INestApplication) {
         GiveawayBookmarksModule,
         GiveawayPicksModule,
         SearchPresetsModule,
+        BudgetPlansModule,
+        ContactTicketModule,
       ],
     }),
   );
