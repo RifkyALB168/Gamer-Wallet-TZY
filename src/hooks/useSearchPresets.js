@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError, apiRequest } from "../services/api.js";
 import { getAccessToken, subscribeSession } from "../services/authSession.js";
 
@@ -10,40 +10,45 @@ function pesan(error, fallback) {
 
 export function useSearchPresets() {
   const token = useSyncExternalStore(subscribeSession, getAccessToken);
-  const [presets, setPresets] = useState([]);
-  const [status, setStatus] = useState("idle"); // idle | loading | ready | error
-  const [error, setError] = useState(null);
+  // Data disimpan bersama token pemiliknya, supaya akun lain tidak melihat daftar lama.
+  const [data, setData] = useState({ token: null, presets: [], status: "loading", error: null });
+  const [percobaan, setPercobaan] = useState(0);
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(
-    async (signal) => {
-      if (!token) {
-        setPresets([]);
-        setStatus("idle");
-        return;
-      }
-      setStatus("loading");
-      setError(null);
-      try {
-        const res = await apiRequest(`${PATH}?limit=50`, { token, signal });
-        if (!Array.isArray(res?.items)) throw new Error("Respons preset tidak valid.");
-        setPresets(res.items);
-        setStatus("ready");
-      } catch (e) {
-        if (signal?.aborted) return;
-        setError(pesan(e, "Preset gagal dimuat. Coba lagi."));
-        setStatus("error");
-      }
-    },
-    [token],
-  );
-
   useEffect(() => {
+    if (!token) return undefined;
     const controller = new AbortController();
-    load(controller.signal);
+
+    apiRequest(`${PATH}?limit=50`, { token, signal: controller.signal })
+      .then((res) => {
+        if (!Array.isArray(res?.items)) throw new Error("Respons preset tidak valid.");
+        if (!controller.signal.aborted) {
+          setData({ token, presets: res.items, status: "ready", error: null });
+        }
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        const error = pesan(e, "Preset gagal dimuat. Coba lagi.");
+        setData({ token, presets: [], status: "error", error });
+      });
+
     return () => controller.abort();
-  }, [load]);
+  }, [token, percobaan]);
+
+  // status "idle" dan "loading" diturunkan dari token, tanpa setState di dalam effect.
+  const milikSaya = Boolean(token) && data.token === token;
+  const presets = milikSaya ? data.presets : [];
+  const status = !token ? "idle" : milikSaya ? data.status : "loading";
+  const error = milikSaya ? data.error : null;
+
+  const setPresets = (ubah) =>
+    setData((lama) => (lama.token === token ? { ...lama, presets: ubah(lama.presets) } : lama));
+
+  const retry = () => {
+    setData((lama) => ({ ...lama, token: null }));
+    setPercobaan((n) => n + 1);
+  };
 
   async function run(action) {
     if (!token || busy) return false;
@@ -89,7 +94,7 @@ export function useSearchPresets() {
     error,
     actionError,
     busy,
-    retry: () => load(),
+    retry,
     create,
     rename,
     remove,
