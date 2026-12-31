@@ -5,6 +5,7 @@ import GameCardSkeleton from "../components/GameCardSkeleton";
 import HomeSummaryCard from "../components/home/HomeSummaryCard";
 import Navbar from "../components/Navbar";
 import SearchBar from "../components/search/SearchBar";
+import WishlistStatus from "../components/wishlist/WishlistStatus";
 import { useAuth } from "../hooks/useAuth";
 import { useExchangeRate } from "../hooks/useExchangeRate";
 import { useHomeFeeds } from "../hooks/useHomeFeeds";
@@ -77,6 +78,7 @@ export default function Home() {
 
   const visibleGiveaways = giveaways.items.slice(0, 4);
 
+  const wishlistUnavailable = wishlist.status === "error";
   const wishlistTotalIdr =
     wishlist.status === "ready" && rate ? usdKeRupiah(wishlist.totalUsd, rate) : 0;
   const estimatedMonths =
@@ -347,10 +349,8 @@ export default function Home() {
             </div>
           )}
 
-          {wishlist.actionError && (
-            <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-              {wishlist.actionError}
-            </div>
+          {(wishlistUnavailable || wishlist.actionError) && (
+            <WishlistStatus {...wishlist} />
           )}
 
           {deals.status === "ready" && filteredDeals.length > 0 && (
@@ -410,7 +410,7 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={() => handleToggleWishlist(game)}
-                          disabled={Boolean(wishlist.busy) || wishlist.status === "loading"}
+                          disabled={Boolean(wishlist.busy) || wishlist.status === "loading" || wishlistUnavailable}
                           aria-pressed={inWishlist}
                           title={inWishlist ? "Hapus dari Wishlist" : "Simpan ke Wishlist"}
                           className={`col-span-2 py-2 rounded-xl text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E292] disabled:opacity-60 ${
@@ -556,7 +556,9 @@ export default function Home() {
                         : "Menghitung…"
                       : wishlist.status === "loading"
                         ? "Memuat…"
-                        : "Rp 0"}
+                        : wishlistUnavailable
+                          ? "Belum tersedia"
+                          : "Rp 0"}
                   </p>
                 </div>
                 <span className="px-2.5 py-1 bg-[#003822] text-[#00E292] text-xs font-semibold rounded-lg border border-[#00E292]/30 shrink-0">
@@ -603,7 +605,11 @@ export default function Home() {
               <div className="bg-[#23242C] p-4 rounded-xl border border-[#2D2E36] flex justify-between items-center">
                 <span className="text-xs text-[#9CA3AF]">Estimasi Waktu Tercapai:</span>
                 <span className="text-xl font-extrabold text-[#00E292] font-mono">
-                  {estimatedMonths} <span className="text-xs text-white font-sans font-normal">Bulan</span>
+                  {wishlistUnavailable ? "—" : (
+                    <>
+                      {estimatedMonths} <span className="text-xs text-white font-sans font-normal">Bulan</span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
