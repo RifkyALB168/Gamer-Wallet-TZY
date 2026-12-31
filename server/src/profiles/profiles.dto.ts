@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import {
   ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min,
@@ -23,6 +24,7 @@ const tidyPlatforms = ({ value }: { value: unknown }) =>
 const NO_CONTROL_CHARS = /^[^\p{Cc}\p{Cf}<>]*$/u;
 
 export class CreateProfileDto {
+  @ApiProperty({ example: "Raken", minLength: 2, maxLength: 40 })
   @Transform(tidyText)
   @IsString()
   @MinLength(2, { message: "Nama tampilan minimal 2 karakter." })
@@ -30,6 +32,7 @@ export class CreateProfileDto {
   @Matches(NO_CONTROL_CHARS, { message: "Nama tampilan berisi karakter yang tidak diizinkan." })
   displayName!: string;
 
+  @ApiPropertyOptional({ type: [String], enum: PROFILE_PLATFORMS, example: ["steam", "gog"] })
   @IsOptional()
   @Transform(tidyPlatforms)
   @IsArray()
@@ -38,6 +41,13 @@ export class CreateProfileDto {
   @IsIn(PROFILE_PLATFORMS, { each: true, message: "Platform tidak dikenal." })
   preferredPlatforms?: ProfilePlatform[];
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    minimum: MIN_PRICE_IDR,
+    maximum: MAX_PRICE_IDR,
+    example: 250_000,
+  })
   @IsOptional()
   @IsInt({ message: "Batas harga harus bilangan bulat rupiah." })
   @Min(MIN_PRICE_IDR)
@@ -47,6 +57,7 @@ export class CreateProfileDto {
 
 /** Semua field opsional. `maxPriceIdr: null` menghapus batas harga; field lain tidak boleh null. */
 export class UpdateProfileDto {
+  @ApiPropertyOptional({ example: "Raken Pro", minLength: 2, maxLength: 40 })
   @ValidateIf((_, value) => value !== undefined)
   @Transform(tidyText)
   @IsString()
@@ -55,6 +66,7 @@ export class UpdateProfileDto {
   @Matches(NO_CONTROL_CHARS, { message: "Nama tampilan berisi karakter yang tidak diizinkan." })
   displayName?: string;
 
+  @ApiPropertyOptional({ type: [String], enum: PROFILE_PLATFORMS, example: ["steam"] })
   @ValidateIf((_, value) => value !== undefined)
   @Transform(tidyPlatforms)
   @IsArray()
@@ -63,9 +75,36 @@ export class UpdateProfileDto {
   @IsIn(PROFILE_PLATFORMS, { each: true, message: "Platform tidak dikenal." })
   preferredPlatforms?: ProfilePlatform[];
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    minimum: MIN_PRICE_IDR,
+    maximum: MAX_PRICE_IDR,
+    example: null,
+  })
   @IsOptional()
   @IsInt({ message: "Batas harga harus bilangan bulat rupiah." })
   @Min(MIN_PRICE_IDR)
   @Max(MAX_PRICE_IDR)
   maxPriceIdr?: number | null;
+}
+
+export class ProfileResponse {
+  @ApiProperty({ format: "uuid" })
+  id!: string;
+
+  @ApiProperty({ example: "Raken" })
+  displayName!: string;
+
+  @ApiProperty({ type: [String], enum: PROFILE_PLATFORMS, example: ["steam", "gog"] })
+  preferredPlatforms!: string[];
+
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 250_000 })
+  maxPriceIdr!: number | null;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  createdAt!: Date;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  updatedAt!: Date;
 }
