@@ -3,6 +3,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AuthModule } from "./auth/auth.module";
 import { HealthModule } from "./health/health.module";
+import { ProfilesModule } from "./profiles/profiles.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 import { BudgetPlansModule } from "./budget-plans/budget-plans.module";
 import { SearchPresetsModule } from "./search-presets/search-presets.module";
@@ -17,6 +18,7 @@ import { GiveawaysModule } from "./giveaways/giveaways.module";
     ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 100 }]),
     AuthModule,
     HealthModule,
+    ProfilesModule,
     WishlistModule,
     BudgetPlansModule,
     SearchPresetsModule,
