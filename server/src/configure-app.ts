@@ -9,6 +9,7 @@ import { GiveawayPicksModule } from "./giveaway-bookmarks/giveaway-picks.module"
 import { GiveawaysModule } from "./giveaways/giveaways.module";
 import { HealthModule } from "./health/health.module";
 import { ProfilesModule } from "./profiles/profiles.module";
+import { SearchPresetsModule } from "./search-presets/search-presets.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 
 export function configureApp(app: INestApplication) {
@@ -45,6 +46,7 @@ export function configureApp(app: INestApplication) {
         GiveawaysModule,
         GiveawayBookmarksModule,
         GiveawayPicksModule,
+        SearchPresetsModule,
       ],
     }),
   );
