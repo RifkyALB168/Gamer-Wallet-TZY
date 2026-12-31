@@ -7,6 +7,9 @@ import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import Wishlist from "./pages/Wishlist";
 import GameDetail from "./pages/GameDetail";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Profile from "./pages/Profile";
 import { BrowserRouter as Router, Routes, Route, useParams } from "react-router-dom";
 
 function GameDetailRoute() {
@@ -25,6 +28,9 @@ function App() {
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/game/:gameId" element={<GameDetailRoute />} />
         <Route path="/about" element={<About />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
