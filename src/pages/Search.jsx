@@ -14,6 +14,7 @@ import { useExchangeRate } from "../hooks/useExchangeRate";
 import { useWishlist } from "../hooks/useWishlist";
 import { useStores } from "../hooks/useStores";
 import { formatRupiah } from "../utils/formatRupiah";
+import AiFilterBox from "../components/search/AiFilterBox";
 import PresetPanel from "../components/search/PresetPanel";
 import { useSearchPresets } from "../hooks/useSearchPresets";
 
@@ -158,6 +159,7 @@ export function Search() {
               selected={tokoDipilih}
               onChange={setTokoDipilih}
             />
+            {presets.loggedIn && <AiFilterBox stores={tokoUtama} onApply={terapkanPreset} />}
             {presets.loggedIn && (
               <PresetPanel
                 presets={presets.presets}
