@@ -6,6 +6,7 @@ import { validationExceptionFactory } from "./common/validation-exception.factor
 import { GiveawayBookmarksModule } from "./giveaway-bookmarks/giveaway-bookmarks.module";
 import { GiveawayPicksModule } from "./giveaway-bookmarks/giveaway-picks.module";
 import { GiveawaysModule } from "./giveaways/giveaways.module";
+import { SearchPresetsModule } from "./search-presets/search-presets.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 
 export function configureApp(app: INestApplication) {
@@ -34,7 +35,7 @@ export function configureApp(app: INestApplication) {
     .build();
   SwaggerModule.setup("docs", app, () =>
     SwaggerModule.createDocument(app, swagger, {
-      include: [WishlistModule, GiveawaysModule, GiveawayBookmarksModule, GiveawayPicksModule],
+      include: [WishlistModule, GiveawaysModule, GiveawayBookmarksModule, GiveawayPicksModule, SearchPresetsModule],
     }),
   );
 }
