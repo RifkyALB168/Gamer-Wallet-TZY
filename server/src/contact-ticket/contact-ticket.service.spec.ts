@@ -73,15 +73,27 @@ describe('ContactTicketService', () => {
     await expect(service.removeOwn('u1', 't1')).rejects.toThrow(ForbiddenException);
   });
 
-  it('mengembalikan draf dari LLM jika JSON valid', async () => {
-    llmMock.generate.mockResolvedValueOnce(
-      '{"subject":"[Harga & Kurs] Selisih IDR","message":"Mohon cek konversi kurs."}',
-    );
+  it('mengirim kategori dan ringkasan ke LlmService dengan format terstruktur', async () => {
+    const structured = {
+      subject: '[Harga & Kurs] Selisih IDR',
+      message: 'Mohon cek konversi kurs.',
+    };
+    llmMock.generate.mockResolvedValueOnce(structured);
 
-    const res = await service.generateDraft({
-      category: 'Harga & Kurs',
-      issue: 'Selisih IDR',
+    const res = await service.generateDraft('u1', {
+      category: ' Harga & Kurs ',
+      issue: ' Selisih IDR ',
     });
+
+    expect(llmMock.generate).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'u1',
+      name: 'contact_ticket_draft',
+      data: { category: 'Harga & Kurs', issue: 'Selisih IDR' },
+      schema: expect.objectContaining({
+        required: ['subject', 'message'],
+        additionalProperties: false,
+      }),
+    }));
 
     expect(res).toEqual({
       subject: '[Harga & Kurs] Selisih IDR',
@@ -93,7 +105,7 @@ describe('ContactTicketService', () => {
   it('jatuh ke fallback template jika LLM gagal atau error', async () => {
     llmMock.generate.mockRejectedValueOnce(new Error('Groq timeout'));
 
-    const res = await service.generateDraft({
+    const res = await service.generateDraft('u1', {
       category: 'Bug Aplikasi',
       issue: 'Halaman blank',
     });

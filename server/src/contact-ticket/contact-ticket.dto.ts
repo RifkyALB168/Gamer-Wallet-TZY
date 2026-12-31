@@ -1,4 +1,7 @@
+import { Transform } from 'class-transformer';
 import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+
+const trimText = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
 
 export class CreateContactTicketDto {
   @IsString()
@@ -40,13 +43,29 @@ export class UpdateTicketStatusDto {
 }
 
 export class DraftTicketDto {
+  @Transform(trimText)
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
   category!: string;
 
+  @Transform(trimText)
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
   issue!: string;
+}
+
+export class TicketDraftOutputDto {
+  @Transform(trimText)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  subject!: string;
+
+  @Transform(trimText)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  message!: string;
 }

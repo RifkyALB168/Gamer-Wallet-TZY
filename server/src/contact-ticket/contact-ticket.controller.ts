@@ -101,7 +101,7 @@ export class ContactTicketController {
   @ApiResponse({ status: 201, description: 'Draf tiket berhasil dibuat' })
   @ApiResponse({ status: 400, description: 'Input tidak valid' })
   @ApiResponse({ status: 401, description: 'Sesi tidak valid' })
-  generateDraft(@Body() dto: DraftTicketDto) {
-    return this.service.generateDraft(dto);
+  generateDraft(@Req() req: any, @Body() dto: DraftTicketDto) {
+    return this.service.generateDraft(this.getUser(req).id, dto);
   }
 }

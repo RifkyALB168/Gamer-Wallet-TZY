@@ -5,6 +5,7 @@ import { TicketStatus } from '../generated/prisma/client';
 import {
   CreateContactTicketDto,
   DraftTicketDto,
+  TicketDraftOutputDto,
   UpdateContactTicketDto,
 } from './contact-ticket.dto';
 
@@ -85,66 +86,30 @@ export class ContactTicketService {
     };
   }
 
-  private extractText(raw: unknown): string {
-    if (typeof raw === 'string') return raw;
-    if (raw && typeof raw === 'object') {
-      const record = raw as Record<string, unknown>;
-      if (typeof record.text === 'string') return record.text;
-      if (typeof record.content === 'string') return record.content;
-    }
-    return '';
-  }
-
-  async generateDraft(dto: DraftTicketDto): Promise<TicketDraftResult> {
+  async generateDraft(userId: string, dto: DraftTicketDto): Promise<TicketDraftResult> {
     const category = dto.category.trim();
     const issue = dto.issue.trim();
-    const fallback = this.buildFallbackDraft(category, issue);
-
-    const prompt = [
-      'Buat draf tiket bantuan singkat dalam bahasa Indonesia yang sopan (maksimal 3 kalimat).',
-      'Kembalikan HANYA JSON valid dengan format {"subject":"...","message":"..."}.',
-      `Kategori: ${category}`,
-      `Ringkasan masalah: ${issue}`,
-    ].join('\n');
 
     try {
-      const llmClient = this.llm as unknown as {
-        generate?: (input: unknown) => Promise<unknown>;
-      };
-      if (typeof llmClient.generate !== 'function') {
-        return fallback;
-      }
-
-      const raw = await llmClient.generate(prompt);
-      const text = this.extractText(raw).trim();
-      if (!text) return fallback;
-
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]) as {
-          subject?: unknown;
-          message?: unknown;
-        };
-        const subject =
-          typeof parsed.subject === 'string' ? parsed.subject.trim() : '';
-        const message =
-          typeof parsed.message === 'string' ? parsed.message.trim() : '';
-        if (subject && message) {
-          return {
-            subject: subject.slice(0, 120),
-            message: message.slice(0, 1000),
-            source: 'llm',
-          };
-        }
-      }
-
-      return {
-        subject: fallback.subject,
-        message: text.slice(0, 1000),
-        source: 'llm',
-      };
+      const draft = await this.llm.generate({
+        userId,
+        name: 'contact_ticket_draft',
+        instructions: 'Buat subjek dan draf tiket bantuan berbahasa Indonesia dari kategori dan ringkasan masalah. Gunakan maksimal 3 kalimat dan jangan menambahkan detail yang tidak diberikan.',
+        data: { category, issue },
+        schema: {
+          type: 'object',
+          properties: {
+            subject: { type: 'string', minLength: 1, maxLength: 120 },
+            message: { type: 'string', minLength: 1, maxLength: 1000 },
+          },
+          required: ['subject', 'message'],
+          additionalProperties: false,
+        },
+        output: TicketDraftOutputDto,
+      });
+      return { ...draft, source: 'llm' };
     } catch {
-      return fallback;
+      return this.buildFallbackDraft(category, issue);
     }
   }
 }
