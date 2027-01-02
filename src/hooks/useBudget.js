@@ -6,7 +6,7 @@ import {
 } from "../utils/tabungan";
 
 const STORAGE_KEY = "gw:budget:v1"; // https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
-const DEFAULT_NOMINAL = 0;
+const DEFAULT_NOMINAL = 50_000; // sama dengan batas bawah slider di SavingsInputCard
 
 /** Bulatkan ke rupiah utuh, nilai negatif atau bukan angka jadi 0. */
 function keRupiah(nilai) {
@@ -31,7 +31,7 @@ function bacaSimpanan() {
  *
  * @param {object} [options]
  * @param {number} [options.totalWishlist] total harga game yang dipilih
- * @param {number} [options.nominalAwal] nominal tabungan awal, default Rp 0
+ * @param {number} [options.nominalAwal] nominal tabungan awal, default Rp 50.000
  * @param {number} [options.maksBulan] batas kartu timeline, default 12
  * @returns {{
  *   nominalBulanan: number,

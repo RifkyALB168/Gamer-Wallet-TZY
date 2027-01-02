@@ -260,7 +260,8 @@ export function SavedPlansCard({
   const terpilihUntukEdit = (plan) =>
     editNominal[plan.id] ?? formatRupiah(plan.monthlyIdr ?? 0, { withPrefix: false });
 
-  const tombolSimpanNonaktif = !bisaSimpan || sibuk.simpan || wishlistKosong;
+  const nominalKosong = nominalBulanan < 1;
+  const tombolSimpanNonaktif = !bisaSimpan || sibuk.simpan || wishlistKosong || nominalKosong;
 
   return (
     <section className="rounded-2xl border border-stone-800 bg-stone-900/60 p-5">
@@ -305,6 +306,10 @@ export function SavedPlansCard({
 
       {wishlistKosong && bisaSimpan && (
         <p className="mt-2 text-xs text-stone-400">{PESAN_WISHLIST_KOSONG}</p>
+      )}
+
+      {nominalKosong && bisaSimpan && !wishlistKosong && (
+        <p className="mt-2 text-xs text-stone-400">Isi nominal tabungan per bulan dulu untuk menyimpan rencana.</p>
       )}
 
       {galat && (

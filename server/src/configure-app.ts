@@ -14,6 +14,10 @@ import { ProfilesModule } from "./profiles/profiles.module";
 import { SearchPresetsModule } from "./search-presets/search-presets.module";
 import { WishlistModule } from "./wishlist/wishlist.module";
 
+// Vercel tidak menyertakan berkas statis swagger-ui-dist ke dalam function, sehingga /docs kosong.
+// Aset yang sama dimuat dari CDN. Versi dikunci agar tampilan tidak berubah sendiri.
+const SWAGGER_UI_CDN = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.34.1";
+
 export function configureApp(app: INestApplication) {
   app.setGlobalPrefix("api/v1");
   app.useGlobalPipes(new ValidationPipe({
@@ -53,5 +57,12 @@ export function configureApp(app: INestApplication) {
         ContactTicketModule,
       ],
     }),
+    {
+      customCssUrl: `${SWAGGER_UI_CDN}/swagger-ui.css`,
+      customJs: [
+        `${SWAGGER_UI_CDN}/swagger-ui-bundle.js`,
+        `${SWAGGER_UI_CDN}/swagger-ui-standalone-preset.js`,
+      ],
+    },
   );
 }

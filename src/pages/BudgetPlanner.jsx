@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import Navbar from "../components/Navbar";
 import GamePickerCard from "../components/budget/GamePickerCard";
 import RateBadge from "../components/budget/RateBadge";
 import SavedPlansCard from "../components/budget/SavedPlansCard";
@@ -93,78 +94,81 @@ export function BudgetPlanner() {
   const masuk = Boolean(getAccessToken());
 
   return (
-    <main className="min-h-screen bg-stone-950 px-4 py-8 text-gray-100 sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Kalkulator Nabung
-            </h1>
+    <div className="min-h-screen bg-stone-950">
+      <Navbar />
+      <main className="px-4 py-8 text-gray-100 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-6xl">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Kalkulator Nabung
+              </h1>
+            </div>
+          </header>
+
+          <RateBadge
+            rate={rate}
+            date={date}
+            loading={loading}
+            error={error}
+            source={source}
+            onRefresh={refresh}
+          />
+
+          {adaTidakTercentang && (
+            <p
+              role="note"
+              className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200"
+            >
+              Rencana yang disimpan tetap menghitung seluruh wishlist akun, bukan hanya game yang tercentang di pratinjau ini.
+            </p>
+          )}
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="space-y-4">
+              <SavingsInputCard
+                nominal={nominalBulanan}
+                onChange={setNominalBulanan}
+                onReset={reset}
+                onHitung={hitungEstimasi}
+                ringkasan={ringkasan}
+              />
+              {pesanHitung && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-gray-700 bg-gray-900/60 p-3 text-sm text-gray-300"
+                >
+                  {pesanHitung}
+                </p>
+              )}
+              <SavedPlansCard
+                wishlist={{ items }}
+                nominalBulanan={nominalBulanan}
+                bisaSimpan={masuk}
+              />
+            </div>
+
+            <div className="scroll-mt-24 space-y-4" ref={timelineRef}>
+              <TimelineCard
+                timeline={timeline}
+                jumlahBulan={jumlahBulan}
+                nominalBulanan={nominalBulanan}
+                targetTercapai={targetTercapai}
+                totalWishlist={totalWishlist}
+              />
+              <GamePickerCard
+                games={gamesTampil}
+                onToggle={toggleGame}
+                onHapus={hapusGame}
+                rate={rate}
+                loadingKurs={loading}
+              />
+            </div>
+
           </div>
-        </header>
-
-        <RateBadge
-          rate={rate}
-          date={date}
-          loading={loading}
-          error={error}
-          source={source}
-          onRefresh={refresh}
-        />
-
-        {adaTidakTercentang && (
-          <p
-            role="note"
-            className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200"
-          >
-            Rencana yang disimpan tetap menghitung seluruh wishlist akun, bukan hanya game yang tercentang di pratinjau ini.
-          </p>
-        )}
-
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
-            <SavingsInputCard
-              nominal={nominalBulanan}
-              onChange={setNominalBulanan}
-              onReset={reset}
-              onHitung={hitungEstimasi}
-              ringkasan={ringkasan}
-            />
-            {pesanHitung && (
-              <p
-                role="status"
-                className="rounded-xl border border-gray-700 bg-gray-900/60 p-3 text-sm text-gray-300"
-              >
-                {pesanHitung}
-              </p>
-            )}
-            <SavedPlansCard
-              wishlist={{ items }}
-              nominalBulanan={nominalBulanan}
-              bisaSimpan={masuk}
-            />
-          </div>
-
-          <div className="space-y-4" ref={timelineRef}>
-            <TimelineCard
-              timeline={timeline}
-              jumlahBulan={jumlahBulan}
-              nominalBulanan={nominalBulanan}
-              targetTercapai={targetTercapai}
-              totalWishlist={totalWishlist}
-            />
-            <GamePickerCard
-              games={gamesTampil}
-              onToggle={toggleGame}
-              onHapus={hapusGame}
-              rate={rate}
-              loadingKurs={loading}
-            />
-          </div>
-
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
