@@ -123,7 +123,7 @@ export default function Footer() {
       <div className="max-w-[1200px] mx-auto mt-8 pt-6 border-t border-[#121722] flex flex-col sm:flex-row justify-between gap-2 text-xs text-[#4a5568]">
         <p className="m-0">© 2026 Gamer Wallet TZY. Dirancang untuk mahasiswa gamer Indonesia.</p>
         <p className="m-0">
-          Data Giveaway didukung oleh GamerPower API • <span className="text-[#34e0a1]">● Sistem Normal (Latency 42ms)</span>
+          Data Giveaway didukung oleh GamerPower API
         </p>
       </div>
     </footer>

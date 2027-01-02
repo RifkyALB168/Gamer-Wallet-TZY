@@ -1,4 +1,5 @@
 import ContactTicketSection from '../components/ContactTicketSection';
+import Navbar from '../components/Navbar';
 
 const TEAM = [
   { name: 'RIFKY ALBUCHORI', role: 'LEAD', title: 'Koordinator & Lead Dev', desc: 'Detail Game, Wishlist Core' },
@@ -67,6 +68,7 @@ export default function About() {
 
   return (
     <div className="bg-[#0d1015] min-h-screen w-full">
+      <Navbar />
       <main id="main-content" className="text-[#e8edf3] max-w-[1200px] mx-auto px-6 py-8 pb-16 font-sans w-full box-border">
         <div className="flex justify-between items-center font-mono text-xs text-[#34e0a1] mb-4">
           <span>● SYSTEM // REPOSITORY OVERVIEW &amp; FEEDBACK CHANNEL</span>

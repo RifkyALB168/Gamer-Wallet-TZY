@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Navbar from "../components/Navbar";
 import GameAbout from "../components/detail/GameAbout";
 import GameHero from "../components/detail/GameHero";
 import MiniBudgetCard from "../components/detail/MiniBudgetCard";
@@ -113,31 +114,34 @@ export function GameDetail({ gameId }) {
   }
 
   return (
-    <main className="min-h-screen bg-stone-950 px-4 py-8 text-gray-100 sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-6xl">
-        <nav aria-label="Breadcrumb" className="mb-5 text-xs text-stone-500">
-          <ol className="flex flex-wrap items-center gap-1.5">
-            <li>
-              <Link to="/search" className="hover:text-stone-200">
-                ← Katalog Game
-              </Link>
-            </li>
-            {game && (
-              <>
-                <li aria-hidden="true">/</li>
-                <li>{game.kategori}</li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" className="text-stone-300">
-                  {judulLengkap}
-                </li>
-              </>
-            )}
-          </ol>
-        </nav>
+    <div className="min-h-screen bg-stone-950">
+      <Navbar />
+      <main className="px-4 py-8 text-gray-100 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-6xl">
+          <nav aria-label="Breadcrumb" className="mb-5 text-xs text-stone-500">
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li>
+                <Link to="/search" className="hover:text-stone-200">
+                  ← Katalog Game
+                </Link>
+              </li>
+              {game && (
+                <>
+                  <li aria-hidden="true">/</li>
+                  <li>{game.kategori}</li>
+                  <li aria-hidden="true">/</li>
+                  <li aria-current="page" className="text-stone-300">
+                    {judulLengkap}
+                  </li>
+                </>
+              )}
+            </ol>
+          </nav>
 
-        {isi}
-      </div>
-    </main>
+          {isi}
+        </div>
+      </main>
+    </div>
   );
 }
 

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://project-uqkk5.vercel.app/api/v1/:path*"
+    },
+    {
+      "source": "/((?!api/|assets/|docs/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
